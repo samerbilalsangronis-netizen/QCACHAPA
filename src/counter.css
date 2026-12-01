@@ -1,0 +1,87 @@
+/* Unified counter: shift bar, tabs, order lanes, new order and table accounts. */
+.counter { display: grid; gap: 1rem; }
+.counter-head { align-items: center; gap: .8rem 1.2rem; flex-wrap: wrap; }
+.counter-shift {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem;
+  padding: .55rem .6rem .55rem 1rem; border-radius: 12px; background: #f6e9d6; border: 1px solid #ead2b0; font-size: .92rem;
+}
+.counter-shift.is-open { background: #e9f2e1; border-color: #c9ddb6; }
+.counter-shift form label { display: flex; align-items: center; gap: .5rem; font-size: .85rem; }
+.counter-shift input { width: 8rem; min-height: 40px; }
+
+.counter-tabs { display: flex; flex-wrap: wrap; gap: .35rem; padding: 4px; border-radius: 14px; background: #ece6d6; width: fit-content; }
+.counter-tabs button {
+  display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: .4rem 1rem;
+  border-radius: 10px; border: 0; background: transparent; color: #2c2a1f; font-weight: 750;
+}
+.counter-tabs button[aria-pressed=true] { background: #fff; box-shadow: 0 1px 4px #0000001f; }
+.counter-tabs button span { min-width: 1.5rem; padding: .05rem .45rem; border-radius: 100px; background: #d9d0b9; font-size: .78rem; text-align: center; }
+.counter-tabs button span.is-alert { background: #c8401f; color: #fff; animation: counter-pulse 1.6s ease-in-out infinite; }
+
+.counter-lanes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; align-items: start; }
+.counter-lane { display: grid; gap: .6rem; padding: .8rem; border-radius: 16px; background: #f1ece0; min-width: 0; }
+.counter-lane header h2 { margin: 0; font-size: 1.05rem; font-family: inherit; letter-spacing: 0; display: flex; align-items: center; gap: .5rem; }
+.counter-lane header h2 span { padding: .05rem .5rem; border-radius: 100px; background: #fff; font-size: .8rem; }
+.counter-lane header p { margin: .1rem 0 0; color: var(--muted); font-size: .8rem; }
+.counter-lane.tone-alert { background: #fbe7dc; }
+.counter-lane.tone-alert header h2 span { background: #c8401f; color: #fff; }
+.counter-lane.tone-ready { background: #e6f0dc; }
+.counter-lane-list { display: grid; gap: .55rem; }
+.counter-lane-empty { color: var(--muted); font-size: .86rem; margin: .2rem 0 .4rem; }
+
+.counter-order { display: grid; gap: .4rem; padding: .8rem .85rem; border-radius: 12px; background: #fffdf7; box-shadow: 0 1px 3px #0000000f; font-size: .9rem; }
+.counter-order h3 { margin: 0; font-size: 1.02rem; font-family: inherit; letter-spacing: 0; overflow-wrap: anywhere; }
+.counter-order p { margin: 0; }
+.counter-order-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; color: var(--muted); font-size: .8rem; }
+.counter-status { padding: .1rem .5rem; border-radius: 100px; background: #ece4d2; color: #3c3423; font-weight: 750; }
+.counter-status.status-received { background: #fbd9c9; color: #8f2c10; }
+.counter-status.status-confirmed { background: #e6e0f5; color: #46327a; }
+.counter-status.status-preparing { background: #fde8b6; color: #6b4300; }
+.counter-status.status-ready, .counter-status.status-out_for_delivery { background: #d7ecc7; color: #285114; }
+.counter-status.status-cancelled { background: #eee; color: #666; }
+.counter-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: .15rem; }
+.counter-lines small { display: block; color: var(--muted); font-size: .78rem; padding-left: 1.4rem; }
+.counter-order-actions { gap: .4rem; }
+.counter-order-actions button, .counter-order-actions select { min-height: 40px; }
+.counter-order .order-cancel summary { color: #8f2c10; font-size: .85rem; cursor: pointer; }
+
+.counter-new { display: grid; gap: 1rem; }
+.counter-destinations { display: flex; flex-wrap: wrap; align-items: stretch; gap: .5rem; }
+.counter-destinations > p { flex-basis: 100%; margin: 0; font-weight: 750; }
+.counter-destinations button {
+  display: grid; justify-items: start; justify-content: start; gap: .1rem; min-width: 8.5rem; padding: .65rem .9rem;
+  border-radius: 12px; border: 1.5px solid #ddd2ba; background: #fffdf7; color: #2c2a1f; text-align: left;
+}
+.counter-destinations button small { color: var(--muted); font-weight: 500; }
+.counter-destinations button[aria-pressed=true] { border-color: #2b170c; background: #2b170c; color: #fff3d9; }
+.counter-destinations button[aria-pressed=true] small { color: #f0d9b0; }
+
+.counter-tables { display: grid; gap: 1rem; }
+.counter-table-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .55rem; }
+.counter-table-grid button {
+  display: grid; justify-items: start; justify-content: start; align-content: center; gap: .15rem; min-height: 4.6rem; padding: .7rem .9rem;
+  border-radius: 14px; border: 1.5px solid #ddd2ba; background: #fffdf7; color: #2c2a1f; text-align: left;
+}
+.counter-table-grid button.is-open { background: #fdf0d2; border-color: #e9c46a; }
+.counter-table-grid button[aria-pressed=true] { outline: 3px solid #2b170c; outline-offset: 1px; }
+.counter-table-grid button span { color: var(--muted); font-size: .82rem; font-weight: 500; }
+.counter-account { display: grid; gap: .7rem; }
+.counter-account h2 { margin: 0; }
+.counter-account-orders { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.counter-account-orders li { gap: .6rem; padding-bottom: .4rem; border-bottom: 1px solid var(--line); }
+.counter-account-total { padding-top: .2rem; font-size: 1.1rem; }
+.counter-manage summary { cursor: pointer; font-weight: 700; }
+.counter-manage ul { list-style: none; padding: 0; display: grid; gap: .3rem; max-width: 28rem; }
+
+.counter-history { display: grid; gap: .8rem; }
+.counter-history > label { max-width: 24rem; }
+.counter-history-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: .6rem; }
+
+@keyframes counter-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .counter-tabs button span.is-alert { animation: none; } }
+@media (max-width: 1100px) { .counter-lanes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .counter-lanes { grid-template-columns: 1fr; }
+  .counter-tabs { width: 100%; }
+  .counter-tabs button { flex: 1 1 auto; justify-content: center; padding-inline: .6rem; }
+}

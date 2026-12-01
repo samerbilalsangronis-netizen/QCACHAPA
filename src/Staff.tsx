@@ -2,13 +2,14 @@ import {lazy,Suspense,useEffect,useState,type FormEvent,type MouseEvent,type Rea
 import {type Session} from '@supabase/supabase-js';
 import {useCatalog,useOnline,type Catalog} from './data';
 import {db, type Business, type Role} from './model';
-import {Cashier,Kitchen} from './Operations';
+import {Kitchen} from './Kitchen';
 import Brand from './Brand';
-import {isAdminView,isCashierView,staffNavigation,staffRoute,staffRoutes,type StaffRoute} from './staffRoutes';
+import {isAdminView,staffNavigation,staffRoute,staffRoutes,type StaffRoute} from './staffRoutes';
 import './staff.css';
 
 const Admin = lazy(() => import('./Admin'));
 const TableService = lazy(() => import('./TableService'));
+const Counter = lazy(() => import('./Counter'));
 
 function AccessFrame({business,children}:{business:Business;children:ReactNode}) {
   return <main className="staff staff-access">
@@ -168,7 +169,7 @@ export default function Staff() {
     <div className="shell staff-frame">
       {role && <nav className="staff-sidebar" aria-label="Panel de trabajo">
         {staffNavigation(role).map(item => <a key={item} href={staffRoutes[item].path}
-          aria-current={section === item || (section === 'manual' && item === 'orders') ? 'page' : undefined}
+          aria-current={section === item ? 'page' : undefined}
           onClick={event => navigate(item,event)}>{staffRoutes[item].label}</a>)}
       </nav>}
       <main className="workspace staff-workspace">
@@ -176,7 +177,7 @@ export default function Staff() {
           {message && <p role="alert" className="notice">{message}</p>}
           <Suspense fallback={<p role="status">Cargando panel…</p>}>
             {section && isAdminView(section) && <Admin catalog={catalog} user={session.user.id} section={section}/>}
-            {section && isCashierView(section) && <Cashier catalog={catalog} user={session.user.id} admin={role === 'admin'} view={section} navigate={navigate}/>}
+            {section === 'till' && <Counter catalog={catalog} user={session.user.id} admin={role === 'admin'}/>}
             {section === 'tables' && role && <TableService catalog={catalog} role={role}/>}
             {section === 'kitchen' && <Kitchen timezone={catalog.business.timezone}/>}
           </Suspense>

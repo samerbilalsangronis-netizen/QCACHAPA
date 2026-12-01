@@ -210,9 +210,8 @@ export function Store({catalog,source:channel='web',onPlaced,cartDialog,checkout
           })}
           <div className="row total"><span>Total estimado</span><strong>{money(total)}</strong></div>
             {!tableSession && <>
-            <label>Modalidad<select value={mode} onChange={e => setMode(e.target.value)}><option value="pickup">Retiro en local</option><option value="table">Consumo en mesa</option></select></label>
-            {mode === 'table' && <label>Mesa<input name="table" required maxLength={40}/></label>}
-            <label>Nombre<input name="customer" required maxLength={100} autoComplete="name"/></label>
+            {/* Table orders go through the table's account in Caja; counter orders are takeaway. */}
+            <label>Nombre del cliente<input name="customer" required maxLength={100} autoComplete="off"/></label>
             <label>Teléfono (opcional)<input name="phone" type="tel" maxLength={40} autoComplete="tel"/></label>
             </>}
             <label>Observaciones del pedido<textarea name="notes" maxLength={500}/></label>

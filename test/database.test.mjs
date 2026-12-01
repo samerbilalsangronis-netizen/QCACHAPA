@@ -36,7 +36,7 @@ before(async () => {
     alter table storage.objects enable row level security;
     create publication supabase_realtime;
   `);
-  for (const file of ['202611250001_core.sql','202611250002_reports.sql','202611250003_catalog_images.sql','202611250004_menu_starters.sql','202611250005_product_options.sql','202611260001_table_service.sql','202611280001_web_checkout.sql','202612010001_web_order_guard.sql','202612020001_option_groups.sql','202612020002_opening_hours.sql','202612020003_menu_display.sql','202612020004_dashboard.sql']) {
+  for (const file of ['202611250001_core.sql','202611250002_reports.sql','202611250003_catalog_images.sql','202611250004_menu_starters.sql','202611250005_product_options.sql','202611260001_table_service.sql','202611280001_web_checkout.sql','202612010001_web_order_guard.sql','202612020001_option_groups.sql','202612020002_opening_hours.sql','202612020003_menu_display.sql','202612020004_dashboard.sql','202612030001_counter.sql']) {
     await db.exec(await readFile(new URL('../supabase/migrations/'+file,import.meta.url),'utf8'));
   }
   for (const [id,role] of [[admin,'admin'],[cashier,'cashier'],[kitchen,'kitchen'],[secondAdmin,'admin']]) {
@@ -242,7 +242,8 @@ test('el servidor valida opciones, calcula recargos y conserva el pedido histór
   await db.query("update products set options='[]' where id=$1",[product]);
   assert.deepEqual(await value('select options value from order_lines where order_id=$1',[order]),choices);
   assert.equal(await value('select notes value from order_lines where order_id=$1',[order]),'Extra: Queso, Sin Tomate\nBien cocido');
-  await db.query("select move_order($1,'confirmed')",[order]);
+  // Counter orders reach the kitchen without a separate confirmation.
+  assert.equal(await value('select status value from orders where id=$1',[order]),'confirmed');
   await acting(kitchen);
   assert.equal(await value("select lines->0->>'notes' value from kitchen_tickets where id=$1",[order]),'Extra: Queso, Sin Tomate\nBien cocido');
 });
@@ -571,4 +572,24 @@ test('el panel resume ventas, horas, productos, canales y clientes solo para adm
   const week = await value("select dashboard(($1::date - 6),$1::date) value",[today]);
   assert.equal(week.daily.length,7);
   assert.equal(Number(week.current.sales),week.daily.reduce((sum,day) => sum + Number(day.sales),0));
+});
+
+test('caja envía directo a cocina y comparte las cuentas de mesa entre administración y caja', async () => {
+  await db.exec('reset role');
+  const table = await value("insert into dining_tables(name) values ('Mesa compartida') returning id value");
+  await acting(admin);
+  const session = await value('select open_table_session($1) value',[table]);
+  await acting(cashier);
+  assert.equal(await value('select open_table_session($1) value',[table]),session);
+  const lines = JSON.stringify([{product_id:product,quantity:1,expected_price:5.55}]);
+  const sale = await value("select place_order($1,'floor','table',null,null,$2,null,$3) value",[crypto.randomUUID(),session,lines]);
+  assert.equal(await value('select status value from orders where number=$1',[sale.number]),'confirmed');
+  if (!await value('select id value from shifts where closed_at is null and cashier=$1',[cashier])) await db.query("select change_shift('open',0)");
+  const counter = await value("select place_order($1,'pos','pickup','Mostrador',null,null,null,$2) value",[crypto.randomUUID(),lines]);
+  const id = await value('select id value from orders where number=$1',[counter.number]);
+  assert.equal(await value('select status value from orders where id=$1',[id]),'confirmed');
+  await acting(kitchen);
+  assert.equal(await value('select status value from kitchen_tickets where id=$1',[id]),'confirmed');
+  await db.query("select move_order($1,'preparing')",[id]);
+  await db.query("select move_order($1,'ready')",[id]);
 });
