@@ -55,3 +55,7 @@ export function localDateTime(date:Date,timezone:string) {
   const part = (type:string) => parts.find(p => p.type === type)?.value ?? '';
   return part('year')+'-'+part('month')+'-'+part('day')+'T'+part('hour')+':'+part('minute');
 }
+
+// Contact details remembered on this device after a successful web order.
+export type SavedCustomer = {customer:string; phone:string; mode?:string; address?:string; landmark?:string};
+export const customerKey = 'qc-customer';

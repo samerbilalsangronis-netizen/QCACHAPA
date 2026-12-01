@@ -4,7 +4,7 @@ import {menuPhoto} from './shop/featuredMenu';
 import {publicMenuGroups} from './shop/catalogGroups';
 import BasketLines from './shop/BasketLines';
 import OrderCheckout from './shop/OrderCheckout';
-import type {CheckoutDetails} from './shop/checkoutModel';
+import {customerKey,type CheckoutDetails,type SavedCustomer} from './shop/checkoutModel';
 import {configuredPrice,missingGroup,optionLabel,selectedOptions} from './productOptions';
 import './shop/store-dialogs.css';
 import './shop/order-flow.css';
@@ -17,6 +17,7 @@ type Draft = {key:string; lines:CartLine[]};
 export type StoreActions = {orderFeatured:(product:Product)=>void; browseCategory:(category:string)=>void};
 
 const newDraft = ():Draft => ({key:crypto.randomUUID(),lines:[]});
+const lastOrderKey = 'qc-last-order';
 
 export function Store({catalog,source:channel='web',onPlaced,cartDialog,checkout=false,tableSession,actionsRef}:{catalog:Catalog; source?:'web'|'pos'; onPlaced?:()=>void; cartDialog?:RefObject<HTMLDialogElement|null>; checkout?:boolean; tableSession?:string; actionsRef?:RefObject<StoreActions|null>}) {
   const source = tableSession ? 'floor' : channel;
@@ -46,6 +47,12 @@ export function Store({catalog,source:channel='web',onPlaced,cartDialog,checkout
   const total = draft.lines.reduce((sum,line) => sum + priceFor(line) * line.quantity,0);
   const hasUnavailable = draft.lines.some(line => !byId.get(line.product_id)?.available || optionsChanged(line));
   const count = draft.lines.reduce((sum,line) => sum + line.quantity,0);
+  // Lines of the last web order on this device that can still be ordered as they were.
+  const repeatable = source !== 'web' || !canConfirm ? [] : readStored<{lines:CartLine[]}>(lastOrderKey,{lines:[]}).lines.filter(line => {
+    const product = byId.get(line.product_id);
+    return product?.available && !optionsChanged(line);
+  });
+  const repeatCount = repeatable.reduce((sum,line) => sum + line.quantity,0);
   const groups = source === 'web' ? publicMenuGroups(categories,products) : [];
   const selectedGroup = groups.find(group => group.id === category) ?? groups.find(group => group.id === 'cachapas') ?? groups[0];
   const search = query.toLocaleLowerCase('es').trim();
@@ -99,6 +106,12 @@ export function Store({catalog,source:channel='web',onPlaced,cartDialog,checkout
       const result = source==='web' && business.checkout && order.details
         ? await rpc('place_web_order',{...args,p_details:order.details})
         : await rpc('place_order',{...args,p_source:source});
+      if (source === 'web') {
+        // Remember the visitor's details and basket on this device for their next order.
+        saveStored(lastOrderKey,{lines:draft.lines});
+        saveStored(customerKey,{customer:String(order.customer ?? ''),phone:String(order.phone ?? ''),mode:order.mode,
+          address:order.details?.address,landmark:order.details?.landmark} satisfies SavedCustomer);
+      }
       update([]);
       if (source === 'web') window.location.assign('/pedido/#' + result.tracking_key);
       else onSuccess?.();
@@ -252,6 +265,10 @@ export function Store({catalog,source:channel='web',onPlaced,cartDialog,checkout
           </div>
         </div>
         <div className="catalog-results">
+          {source === 'web' && !count && repeatable.length > 0 && business.accepting_orders && <div className="repeat-order">
+            <div><strong>¿Lo de siempre?</strong><span>{repeatCount} {repeatCount === 1 ? 'producto' : 'productos'} · {currency.format(repeatable.reduce((sum,line) => sum+priceFor(line)*line.quantity,0))}</span></div>
+            <button type="button" onClick={() => {update(repeatable);showCart();}}>Repetir mi último pedido</button>
+          </div>}
           {catalog.error && <p role="alert" className="notice">{catalog.error}</p>}
           {catalog.loading ? <p role="status">Cargando menú…</p> : visible.length ? <div className="catalog-sections">
             {source === 'web' && selectedGroup ? <section className="catalog-section" key={selectedGroup.id} aria-label={selectedGroup.name}>

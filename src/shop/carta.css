@@ -108,3 +108,11 @@
 .portal .currency-switch button { min-height: 36px; min-width: 3rem; padding: 0 .9rem; border-radius: 100px; border: 0; background: transparent; color: #4a3b26; font-weight: 800; }
 .portal .currency-switch button[aria-pressed=true] { background: #2b170c; color: #ffc23d; }
 .portal .storefront-carta .section-head { gap: .8rem; flex-wrap: wrap; }
+.repeat-order {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem 1rem;
+  margin-bottom: 1.2rem; padding: .9rem 1rem .9rem 1.2rem; border-radius: 16px;
+  background: #2b170c; color: #fff3d9;
+}
+.repeat-order strong { display: block; font: 800 1.5rem/1 'Barlow Condensed', sans-serif; text-transform: uppercase; color: #ffc23d; }
+.repeat-order span { font-size: .9rem; color: #ecd7b4; }
+.portal .repeat-order button { border-radius: 100px; background: #ffc23d; color: #2b170c; font-weight: 800; }

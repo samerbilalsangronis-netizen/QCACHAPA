@@ -1,8 +1,9 @@
 import {lazy,Suspense,useMemo,useState,type FormEvent,type ReactNode} from 'react';
 import {labels,money,type Business} from '../model';
-import {bolivares,localDateTime,validDeliveryFee,type Coordinates,type CustomerOrder,type Fulfillment,type PaymentMethod} from './checkoutModel';
+import {bolivares,customerKey,localDateTime,validDeliveryFee,type Coordinates,type CustomerOrder,type Fulfillment,type PaymentMethod,type SavedCustomer} from './checkoutModel';
 import {clock,dayLabel,hoursStatus,isOpenAt,scheduleSlots} from './hours';
 import {useNow} from '../data';
+import {readStored} from '../model';
 
 const sentence = (text:string) => text.endsWith('.') ? text : text+'.';
 
@@ -13,7 +14,8 @@ export default function OrderCheckout({business,subtotal,count,basket,busy,block
   error:string; onPlace:(order:CustomerOrder)=>void;
 }) {
   const settings = business.checkout;
-  const [mode,setMode] = useState<Fulfillment>('pickup');
+  const [saved] = useState(() => readStored<SavedCustomer|null>(customerKey,null));
+  const [mode,setMode] = useState<Fulfillment>(saved?.mode === 'delivery' ? 'delivery' : 'pickup');
   const [schedule,setSchedule] = useState(false);
   const [payment,setPayment] = useState<PaymentMethod>('cash');
   const [currency,setCurrency] = useState<'USD'|'VES'>('USD');
@@ -104,8 +106,8 @@ export default function OrderCheckout({business,subtotal,count,basket,busy,block
       <section className="checkout-card">
         <h2><span aria-hidden="true">1</span>Tus datos</h2>
         <div className="checkout-field-pair">
-          <label>Nombre<input name="customer" required maxLength={100} autoComplete="name" placeholder="¿A nombre de quién?"/></label>
-          <label>Teléfono (WhatsApp)<input name="phone" type="tel" required maxLength={40} autoComplete="tel" placeholder="Ej. 0412 123 4567"/></label>
+          <label>Nombre<input name="customer" required maxLength={100} autoComplete="name" placeholder="¿A nombre de quién?" defaultValue={saved?.customer}/></label>
+          <label>Teléfono (WhatsApp)<input name="phone" type="tel" required maxLength={40} autoComplete="tel" placeholder="Ej. 0412 123 4567" defaultValue={saved?.phone}/></label>
         </div>
       </section>
       <section className="checkout-card">
@@ -120,8 +122,8 @@ export default function OrderCheckout({business,subtotal,count,basket,busy,block
             <span><strong>Consumo en mesa</strong><small>Si ya estás en el local</small></span></label>
         </div>
         {delivery && !deliveryUnavailable && <div className="checkout-detail">
-          <label>Dirección<input name="address" autoComplete="street-address" required minLength={5} maxLength={240} placeholder="Calle, sector y número de casa"/></label>
-          <label>Punto de referencia (opcional)<input name="landmark" maxLength={160} placeholder="Ej. portón negro frente a la plaza"/></label>
+          <label>Dirección<input name="address" autoComplete="street-address" required minLength={5} maxLength={240} placeholder="Calle, sector y número de casa" defaultValue={saved?.address}/></label>
+          <label>Punto de referencia (opcional)<input name="landmark" maxLength={160} placeholder="Ej. portón negro frente a la plaza" defaultValue={saved?.landmark}/></label>
           <Suspense fallback={<p role="status">Cargando mapa…</p>}><DeliveryMap initial={mapOrigin} value={location} onChange={setLocation}/></Suspense>
         </div>}
         {mode==='table' && <label>Mesa<input name="table" required maxLength={40}/></label>}
