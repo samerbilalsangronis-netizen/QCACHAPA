@@ -45,3 +45,7 @@ Aplica estas migraciones en orden desde el SQL Editor, o con `supabase db push`,
 3. `202612020002_opening_hours.sql`: horario semanal. En **Ajustes → Pedidos y horario**, marca los días que abres y sus horas. Mientras no guardes un horario, la tienda acepta pedidos a cualquier hora, como antes.
 4. `202612020003_menu_display.sql`: un producto con precio que no está disponible se muestra como «Agotado». Para ocultarlo, desmarca **Mostrar en la carta**. Los borradores sin precio nunca se muestran. Las etiquetas se eligen en el formulario del producto; «Más pedido» se asigna solo con las ventas de los últimos 30 días.
 5. `202612020004_dashboard.sql`: el **Resumen** del panel con comparación contra el período anterior, gráficos y descarga de pedidos para Excel.
+6. `202612030001_counter.sql`: los pedidos que se toman en **Caja** (para llevar o en mesa) van directo a cocina, y la propietaria y caja comparten las cuentas de mesa abiertas. Los pedidos web siguen llegando a **Caja → Por atender** para aceptarlos con **Enviar a cocina**. Las mesas se crean en **Caja → Mesas → Administrar mesas**.
+7. `202612030002_organizer_reminders.sql`: el **Organizador** guarda pendientes, faltantes y apuntes con recordatorio. Los avisos suenan y aparecen en el panel mientras está abierto; pulsa **Activar avisos** para recibir también la notificación del navegador.
+
+El panel del personal queda en seis secciones: Caja, Cocina, Menú, Reportes, Organizador y Ajustes. Las direcciones antiguas (`/personal/pedidos/`, `/personal/pedidos/nuevo/`) abren Caja.
