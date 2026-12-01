@@ -1,7 +1,8 @@
 import {useEffect,useState,type FormEvent} from 'react';
 import {type Catalog} from './data';
-import {db,labels,money,rpc,type Entry,type Business} from './model';
+import {db,labels,type Entry,type Business} from './model';
 import MenuEditor from './MenuEditor';
+import Dashboard from './Dashboard';
 import {staffRoutes,type AdminView} from './staffRoutes';
 import ImagePicker from './ImagePicker';
 import {saveCatalogImages} from './catalogImages';
@@ -13,7 +14,6 @@ const entryTypes = ['note','task','event','incident'];
 const states = ['pending','in_progress','waiting','completed','archived'];
 const today = (zone:string) => new Intl.DateTimeFormat('sv-SE',{dateStyle:'short',timeZone:zone}).format(new Date());
 
-type Summary = {sales:number; paid:number; average:number; active:number; finished:number; cancelled:number; open_shifts:number; methods:Record<string,number>};
 
 export default function Admin({catalog,user,section}:{catalog:Catalog;user:string;section:AdminView}) {
   return <div key={section} className="admin-view">
@@ -23,37 +23,6 @@ export default function Admin({catalog,user,section}:{catalog:Catalog;user:strin
     {section === 'organizer' && <Organizer user={user} timezone={catalog.business.timezone}/>}
     {section === 'settings' && <Settings catalog={catalog}/>}
   </div>;
-}
-
-function Dashboard({timezone}:{timezone:string}) {
-  const date = today(timezone);
-  const [start,setStart] = useState(date);
-  const [end,setEnd] = useState(date);
-  const [summary,setSummary] = useState<Summary|null>(null);
-  const [error,setError] = useState('');
-  useEffect(() => {
-    let active = true;
-    setSummary(null);
-    setError('');
-    void rpc('sales_summary',{p_start:start,p_end:end}).then(data => {if (active) setSummary(data);},
-      cause => {if (active) setError(cause.message);});
-    return () => {active = false;};
-  },[start,end]);
-  return <section>
-    <div className="inline"><label>Desde<input type="date" value={start} required onChange={e => setStart(e.target.value)}/></label>
-      <label>Hasta<input type="date" value={end} required onChange={e => setEnd(e.target.value)}/></label></div>
-    {error ? <p role="alert" className="notice">{error}</p> : summary ? <>
-      <div className="products">
-        {[
-          ['Cobros en el período',money(summary.sales)],['Ticket promedio',money(summary.average)],['Pedidos cobrados',summary.paid],
-          ['Pedidos activos',summary.active],['Pedidos entregados',summary.finished],['Pedidos cancelados',summary.cancelled],
-          ['Cajas abiertas',summary.open_shifts],
-        ].map(([label,value]) => <article className="panel metric" key={label}><p>{label}</p><strong>{value}</strong></article>)}
-      </div>
-      <h2>Cobros por método</h2>
-      {Object.keys(summary.methods).length ? Object.entries(summary.methods).map(([method,amount]) => <p key={method}>{labels[method]} · {money(amount)}</p>) : <p>No hay cobros en este período.</p>}
-    </> : <p>Cargando resumen…</p>}
-  </section>;
 }
 
 function useSave(refresh:()=>Promise<void>) {

@@ -36,7 +36,7 @@ before(async () => {
     alter table storage.objects enable row level security;
     create publication supabase_realtime;
   `);
-  for (const file of ['202611250001_core.sql','202611250002_reports.sql','202611250003_catalog_images.sql','202611250004_menu_starters.sql','202611250005_product_options.sql','202611260001_table_service.sql','202611280001_web_checkout.sql','202612010001_web_order_guard.sql','202612020001_option_groups.sql','202612020002_opening_hours.sql','202612020003_menu_display.sql']) {
+  for (const file of ['202611250001_core.sql','202611250002_reports.sql','202611250003_catalog_images.sql','202611250004_menu_starters.sql','202611250005_product_options.sql','202611260001_table_service.sql','202611280001_web_checkout.sql','202612010001_web_order_guard.sql','202612020001_option_groups.sql','202612020002_opening_hours.sql','202612020003_menu_display.sql','202612020004_dashboard.sql']) {
     await db.exec(await readFile(new URL('../supabase/migrations/'+file,import.meta.url),'utf8'));
   }
   for (const [id,role] of [[admin,'admin'],[cashier,'cashier'],[kitchen,'kitchen'],[secondAdmin,'admin']]) {
@@ -549,4 +549,26 @@ test('la carta muestra agotados y etiquetas, oculta borradores y calcula los má
   assert.ok((await db.query('select id from products where id=$1',[draft])).rows.length === 1);
   await db.exec('reset role');
   await db.query('delete from products where id = any($1)',[[sold,draft]]);
+});
+
+test('el panel resume ventas, horas, productos, canales y clientes solo para administración', async () => {
+  await acting(cashier);
+  await assert.rejects(db.query("select dashboard('2026-01-01','2026-01-31')"),/Sin permiso/);
+  await acting(admin);
+  await assert.rejects(db.query("select dashboard('2026-01-31','2026-01-01')"),/Rango inválido/);
+  const today = await value("select (now() at time zone 'America/Caracas')::date::text value");
+  const board = await value('select dashboard($1,$1) value',[today]);
+  assert.equal(board.days,1);
+  assert.equal(board.hourly.length,24);
+  assert.equal(board.daily.length,1);
+  assert.ok(Number(board.current.orders) > 0);
+  assert.ok(board.products.some(item => item.name === 'Producto de prueba'));
+  assert.ok(board.extras.some(item => item.name === 'Cochino frito'));
+  assert.ok(board.channels.web.orders > 0 && board.channels.pos.orders > 0);
+  assert.ok(Number(board.customers.total) > 0);
+  assert.ok(Number(board.customers.returning) >= 0);
+  assert.ok('previous' in board && 'methods' in board && 'cancel_reasons' in board);
+  const week = await value("select dashboard(($1::date - 6),$1::date) value",[today]);
+  assert.equal(week.daily.length,7);
+  assert.equal(Number(week.current.sales),week.daily.reduce((sum,day) => sum + Number(day.sales),0));
 });
