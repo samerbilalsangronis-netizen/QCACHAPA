@@ -85,3 +85,4 @@
   .counter-tabs { width: 100%; }
   .counter-tabs button { flex: 1 1 auto; justify-content: center; padding-inline: .6rem; }
 }
+.counter-table-bill { border-left: 4px solid #e9c46a; }

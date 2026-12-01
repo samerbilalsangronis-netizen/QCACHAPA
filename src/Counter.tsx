@@ -104,6 +104,9 @@ export default function Counter({catalog,user,admin}:{catalog:Catalog; user:stri
   // Table orders are charged when the table's account closes.
   const toCharge = orders.filter(order => order.status === 'delivered' && !isPaid(order) && !order.table_session_id);
   const openTables = tables.filter(table => table.session);
+  // Tables whose orders are all served and still owe money are ready to pay their bill.
+  const tablesToCharge = openTables.filter(item => balance(item) > 0
+    && item.session!.orders.every(order => ['delivered','cancelled'].includes(order.status)));
   const table = tables.find(item => item.id === selectedTable);
 
   async function chooseTable(id:string) {
@@ -115,7 +118,7 @@ export default function Counter({catalog,user,admin}:{catalog:Catalog; user:stri
   }
 
   const tabs:[Tab,string,number?][] = [
-    ['queue','Por atender',incoming.length + ready.length + toCharge.length],
+    ['queue','Por atender',incoming.length + ready.length + toCharge.length + tablesToCharge.length],
     ['new','Nuevo pedido'],
     ['tables','Mesas',openTables.length],
     ['history','Historial'],
@@ -155,7 +158,15 @@ export default function Counter({catalog,user,admin}:{catalog:Catalog; user:stri
           </OrderCard>;
         })}
       </Lane>
-      <Lane title="Por cobrar" hint="Entregados sin cobro" count={toCharge.length} empty="Todo cobrado.">
+      <Lane title="Por cobrar" hint="Mesas que van a pagar y pedidos entregados" count={toCharge.length + tablesToCharge.length} empty="Todo cobrado.">
+        {tablesToCharge.map(item => <article key={item.id} className="counter-order counter-table-bill">
+          <div className="row"><h3>{item.name}</h3><strong>{money(balance(item))}</strong></div>
+          <p className="counter-order-meta">Cuenta de mesa · {plural(item.session!.orders.filter(order => order.status === 'delivered' && !order.paid).length,'comanda','comandas')}</p>
+          <div className="inline counter-order-actions">
+            {opened ? <ChargeForm disabled={disabled} onCharge={method => run('close_table_session',{p_session:item.session!.id,p_method:method},'Cuenta de '+item.name+' cobrada y cerrada.')}/>
+              : <p className="muted">Abre el turno para cobrar.</p>}
+          </div>
+        </article>)}
         {toCharge.map(order => <OrderCard key={order.id} order={order} zone={zone} compact>
           {opened ? <ChargeForm disabled={disabled} suggested={order.checkout_details?.payment}
             onCharge={method => run('record_payment',{p_id:order.id,p_method:method},'Cobro registrado.')}/>
