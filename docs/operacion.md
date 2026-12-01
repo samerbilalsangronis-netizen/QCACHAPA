@@ -35,3 +35,13 @@ Para incorporar los 23 productos y referencias del menú impreso, ejecuta `20261
 La misma migración incorpora las diez bebidas de la segunda hoja como borradores. Confirma su precio y activa cada una desde **Menú**. Los adicionales se configuran en **Menú → Editar producto → Añadir opción** para los platos donde se ofrecen, con el recargo correspondiente.
 
 Aplica [la migración del pedido en línea](../supabase/migrations/202611280001_web_checkout.sql) en el SQL Editor para habilitar delivery, programación y métodos de pago. En **Ajustes → Delivery**, activa **Ofrecer delivery** y guarda un costo mayor que cero en USD. El checkout muestra la tarifa y la suma una vez al pedido cuando el cliente elige delivery. En **Ajustes → Formas de pago**, agrega los datos públicos de los métodos que aceptas y, si corresponde, la tasa en bolívares. En Caja usa **Marcar en camino** al despachar un delivery y **Confirmar entrega** cuando llegue. Cocina recibe la hora solicitada en los pedidos programados.
+
+## Diciembre 2026: seguridad, carta y panel
+
+Aplica estas migraciones en orden desde el SQL Editor, o con `supabase db push`, después de las anteriores:
+
+1. `202612010001_web_order_guard.sql`: los pedidos web solo entran por el checkout. Limita a 3 pedidos cada 15 minutos por WhatsApp y a 10 por conexión. Después de aplicarla, confirma que Supabase envía la IP del cliente (`cf-connecting-ip` o `x-forwarded-for`); si no llega, el límite por conexión no se aplica.
+2. `202612020001_option_groups.sql`: grupos de opciones. En **Menú → Editar producto → Añadir grupo**, crea por ejemplo «Elige tu queso» con mínimo 1 y máximo 1, y asigna cada opción a su grupo.
+3. `202612020002_opening_hours.sql`: horario semanal. En **Ajustes → Pedidos y horario**, marca los días que abres y sus horas. Mientras no guardes un horario, la tienda acepta pedidos a cualquier hora, como antes.
+4. `202612020003_menu_display.sql`: un producto con precio que no está disponible se muestra como «Agotado». Para ocultarlo, desmarca **Mostrar en la carta**. Los borradores sin precio nunca se muestran. Las etiquetas se eligen en el formulario del producto; «Más pedido» se asigna solo con las ventas de los últimos 30 días.
+5. `202612020004_dashboard.sql`: el **Resumen** del panel con comparación contra el período anterior, gráficos y descarga de pedidos para Excel.
