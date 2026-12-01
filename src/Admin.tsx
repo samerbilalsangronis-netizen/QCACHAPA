@@ -1,8 +1,9 @@
-import {useEffect,useState,type FormEvent} from 'react';
+import {useState} from 'react';
 import {type Catalog} from './data';
-import {db,labels,type Entry,type Business} from './model';
+import {db,type Business} from './model';
 import MenuEditor from './MenuEditor';
 import Dashboard from './Dashboard';
+import Organizer from './Organizer';
 import {staffRoutes,type AdminView} from './staffRoutes';
 import ImagePicker from './ImagePicker';
 import {saveCatalogImages} from './catalogImages';
@@ -10,8 +11,6 @@ import {validDeliveryFee,type CheckoutSettings} from './shop/checkoutModel';
 import {configured,weekdays,type OpeningHours} from './shop/hours';
 
 const client = () => db!;
-const entryTypes = ['note','task','event','incident'];
-const states = ['pending','in_progress','waiting','completed','archived'];
 const today = (zone:string) => new Intl.DateTimeFormat('sv-SE',{dateStyle:'short',timeZone:zone}).format(new Date());
 
 
@@ -168,108 +167,4 @@ function HoursEditor({initial}:{initial:OpeningHours}) {
     })}
     <button type="button" className="secondary" onClick={() => setDays(days.map(() => days[1] ?? days.find(Boolean) ?? null))}>Copiar el horario del lunes a todos los días</button>
   </fieldset>;
-}
-
-function Organizer({user,timezone}:{user:string;timezone:string}) {
-  const [entries,setEntries] = useState<Entry[]>([]);
-  const [editing,setEditing] = useState<Entry|null>(null);
-  const [kind,setKind] = useState('note');
-  const [view,setView] = useState('list');
-  const [month,setMonth] = useState(() => today(timezone).slice(0,7));
-  const [query,setQuery] = useState('');
-  const [showArchived,setShowArchived] = useState(false);
-  const [error,setError] = useState('');
-  async function refresh() {
-    const {data,error} = await client().from('organizer').select('*').order('created_at',{ascending:false});
-    setError(error?.message ?? '');
-    if (data) setEntries(data);
-  }
-  useEffect(() => {void refresh();},[]);
-  const {save,busy,message} = useSave(refresh);
-  const visible = entries.filter(item => item.kind === kind && (showArchived || item.status !== 'archived') &&
-    (item.title+' '+item.body).toLowerCase().includes(query.toLowerCase()));
-  function entry(event:FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const fields = new FormData(form);
-    const row = {
-      title:fields.get('title'),body:fields.get('body'),due_on:fields.get('due_on') || null,
-      private:fields.get('private') === 'on',status:fields.get('status'),
-    };
-    void save(() => editing ? client().from('organizer').update(row).eq('id',editing.id) :
-      client().from('organizer').insert({...row,kind}),() => {setEditing(null);form.reset();});
-  }
-  function card(item:Entry) {
-    return <article key={item.id} className="panel">
-      <h3>{item.title}</h3><p className="preline">{item.body}</p>
-      <p>{labels[item.status]}{item.due_on && ' · '+item.due_on} · {item.private ? 'Privado' : 'Compartido'}</p>
-      {item.author === user && <div className="inline">
-        <button className="secondary" onClick={() => setEditing(item)}>Editar</button>
-        {(kind === 'note' || kind === 'incident') && <button className="secondary" disabled={busy} onClick={() => save(() =>
-          client().from('organizer').insert({kind:'task',title:item.title,body:item.body,private:item.private}))}>Crear tarea a partir de este registro</button>}
-        {item.status !== 'archived' && <button className="text-button" disabled={busy} onClick={() => save(() => client().from('organizer').update({status:'archived'}).eq('id',item.id))}>Archivar</button>}
-      </div>}
-    </article>;
-  }
-  return <>
-    <nav className="chips" aria-label="Organizador">
-      {entryTypes.map(item => <button key={item} aria-pressed={item === kind} onClick={() => {setKind(item);setEditing(null);setView('list');}}>{labels[item]}</button>)}
-    </nav>
-    <form className="panel" key={editing?.id ?? kind} onSubmit={entry}>
-      <h2>{editing ? 'Editar registro' : 'Nuevo registro'}</h2>
-      <label>Título<input name="title" required maxLength={160} defaultValue={editing?.title}/></label>
-      <label>Contenido<textarea name="body" defaultValue={editing?.body}/></label>
-      <div className="form-grid">
-        <label>Fecha<input name="due_on" type="date" defaultValue={editing?.due_on ?? ''}/></label>
-        <label>Estado<select name="status" defaultValue={editing?.status ?? 'pending'}>{states.map(value => <option key={value} value={value}>{labels[value]}</option>)}</select></label>
-      </div>
-      <label className="check"><input name="private" type="checkbox" defaultChecked={editing?.private ?? true}/> Privado</label>
-      <div className="inline"><button disabled={busy}>Guardar registro</button>{editing && <button type="button" className="secondary" onClick={() => setEditing(null)}>Cerrar edición</button>}</div>
-    </form>
-    {(error || message) && <p className="notice" role="status">{error || message}</p>}
-    <div className="inline">
-      <input aria-label="Buscar registros" placeholder="Buscar registros…" value={query} onChange={e => setQuery(e.target.value)}/>
-      <label className="check"><input type="checkbox" checked={showArchived} onChange={e => setShowArchived(e.target.checked)}/> Ver archivados</label>
-      {kind === 'task' && <button className="secondary" aria-pressed={view === 'board'} onClick={() => setView(view === 'board' ? 'list' : 'board')}>Tablero</button>}
-      {(kind === 'task' || kind === 'event') && <button className="secondary" aria-pressed={view === 'calendar'} onClick={() => setView(view === 'calendar' ? 'list' : 'calendar')}>Calendario</button>}
-    </div>
-    {!visible.length && <p className="empty">No hay registros para mostrar.</p>}
-    {view === 'calendar' ? <section className="panel">
-      <label>Mes<input type="month" min="2000-01" max="2100-12" value={month} onChange={event => {
-        if (/^\d{4}-\d{2}$/.test(event.target.value)) setMonth(event.target.value);
-      }}/></label>
-      <Calendar month={month} entries={visible} onEdit={setEditing} user={user}/>
-    </section> : view === 'board' ? <div className="kanban">{states.filter(value => value !== 'archived' || showArchived).map(value => <section key={value}>
-      <h3>{labels[value]}</h3>{visible.filter(item => item.status === value).map(card)}</section>)}</div>
-      : <div className="products">{visible.map(card)}</div>}
-  </>;
-}
-
-function Calendar({month,entries,onEdit,user}:{month:string;entries:Entry[];onEdit:(entry:Entry)=>void;user:string}) {
-  const [year,number] = month.split('-').map(Number);
-  const first = new Date(Date.UTC(year, number-1, 1));
-  const leading = (first.getUTCDay()+6)%7;
-  const days = new Date(Date.UTC(year,number,0)).getUTCDate();
-  const headings = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
-  const grouped = new Map<string,Entry[]>();
-  for (const entry of entries) {
-    if (!entry.due_on?.startsWith(month+'-')) continue;
-    const current = grouped.get(entry.due_on) ?? [];
-    current.push(entry);
-    grouped.set(entry.due_on,current);
-  }
-  return <div className="calendar-wrap"><table className="calendar">
-    <caption className="muted">{new Intl.DateTimeFormat('es-VE',{month:'long',year:'numeric',timeZone:'UTC'}).format(first)}</caption>
-    <thead><tr>{headings.map(day => <th scope="col" key={day}>{day}</th>)}</tr></thead>
-    <tbody>{Array.from({length:Math.ceil((leading+days)/7)},(_,week) => <tr key={week}>
-      {headings.map((day,column) => {
-        const date = week*7+column-leading+1;
-        if (date < 1 || date > days) return <td key={day}/>;
-        const key = month+'-'+String(date).padStart(2,'0');
-        return <td key={day}><span>{date}</span>{grouped.get(key)?.map(entry => entry.author === user
-          ? <button key={entry.id} className="text-button" onClick={() => onEdit(entry)}>{entry.title}</button>
-          : <p key={entry.id}>{entry.title}</p>)}</td>;
-      })}
-    </tr>)}</tbody>
-  </table></div>;
 }

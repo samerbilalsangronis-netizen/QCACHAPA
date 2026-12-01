@@ -36,7 +36,7 @@ before(async () => {
     alter table storage.objects enable row level security;
     create publication supabase_realtime;
   `);
-  for (const file of ['202611250001_core.sql','202611250002_reports.sql','202611250003_catalog_images.sql','202611250004_menu_starters.sql','202611250005_product_options.sql','202611260001_table_service.sql','202611280001_web_checkout.sql','202612010001_web_order_guard.sql','202612020001_option_groups.sql','202612020002_opening_hours.sql','202612020003_menu_display.sql','202612020004_dashboard.sql','202612030001_counter.sql']) {
+  for (const file of ['202611250001_core.sql','202611250002_reports.sql','202611250003_catalog_images.sql','202611250004_menu_starters.sql','202611250005_product_options.sql','202611260001_table_service.sql','202611280001_web_checkout.sql','202612010001_web_order_guard.sql','202612020001_option_groups.sql','202612020002_opening_hours.sql','202612020003_menu_display.sql','202612020004_dashboard.sql','202612030001_counter.sql','202612030002_organizer_reminders.sql']) {
     await db.exec(await readFile(new URL('../supabase/migrations/'+file,import.meta.url),'utf8'));
   }
   for (const [id,role] of [[admin,'admin'],[cashier,'cashier'],[kitchen,'kitchen'],[secondAdmin,'admin']]) {
@@ -592,4 +592,18 @@ test('caja envía directo a cocina y comparte las cuentas de mesa entre administ
   assert.equal(await value('select status value from kitchen_tickets where id=$1',[id]),'confirmed');
   await db.query("select move_order($1,'preparing')",[id]);
   await db.query("select move_order($1,'ready')",[id]);
+});
+
+test('el organizador guarda faltantes y recordatorios solo para su autora', async () => {
+  await acting(admin);
+  await db.query("insert into organizer(kind,title,remind_at) values('shortage','Harina de maíz',now()+interval '1 hour')");
+  await db.query("insert into organizer(kind,title,remind_at) values('task','Pagar el gas',now()-interval '5 minutes')");
+  await assert.rejects(db.query("insert into organizer(kind,title) values('inventado','x')"),{code:'23514'});
+  const due = (await db.query("select title from organizer where remind_at <= now() and status='pending'")).rows.map(row => row.title);
+  assert.deepEqual(due,['Pagar el gas']);
+  await db.query("update organizer set status='completed', remind_at=null where title='Pagar el gas'");
+  await acting(secondAdmin);
+  assert.equal((await db.query("select id from organizer where title='Harina de maíz'")).rows.length,0);
+  await acting(cashier);
+  assert.equal((await db.query('select id from organizer')).rows.length,0);
 });

@@ -30,7 +30,7 @@ export type Line = {id:string; name:string; quantity:number; notes:string; price
 export type Ticket = {id:string; number:number; status:string; source:string; mode:string; table_name:string|null; notes:string|null; created_at:string; prep_minutes:number; scheduled_at?:string|null; lines:Line[]};
 export type Order = Omit<Ticket,'lines'> & {total:number; customer:string; phone?:string|null; checkout_details?:SavedCheckoutDetails; order_lines:Line[]; payments:{method:string; amount:number}|null; table_session_id?:string|null};
 export type Shift = {id:string; closed_at:string|null; opened_at:string; opening_cash:number; counted_cash:number|null; expected_cash:number|null};
-export type Entry = {id:string; author:string; kind:string; title:string; body:string; due_on:string|null; private:boolean; status:string};
+export type Entry = {id:string; author:string; kind:string; title:string; body:string; due_on:string|null; private:boolean; status:string; remind_at?:string|null; created_at?:string};
 
 export function readStored<T>(key:string, fallback:T): T {
   try { return JSON.parse(localStorage.getItem(key) ?? 'null') ?? fallback; }

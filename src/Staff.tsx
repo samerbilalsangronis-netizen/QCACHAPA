@@ -4,6 +4,7 @@ import {useCatalog,useOnline,type Catalog} from './data';
 import {db, type Business, type Role} from './model';
 import {Kitchen} from './Kitchen';
 import Brand from './Brand';
+import {ReminderBanner,useReminders} from './Organizer';
 import {isAdminView,staffNavigation,staffRoute,staffRoutes,type StaffRoute} from './staffRoutes';
 import './staff.css';
 
@@ -115,6 +116,7 @@ export default function Staff() {
   },[]);
 
   const section = role ? staffRoute(role,path) : null;
+  const reminders = useReminders(user,role === 'admin');
   useEffect(() => {
     if (!section || recovery || path === staffRoutes[section].path) return;
     const canonical = staffRoutes[section].path;
@@ -170,11 +172,13 @@ export default function Staff() {
       {role && <nav className="staff-sidebar" aria-label="Panel de trabajo">
         {staffNavigation(role).map(item => <a key={item} href={staffRoutes[item].path}
           aria-current={section === item ? 'page' : undefined}
-          onClick={event => navigate(item,event)}>{staffRoutes[item].label}</a>)}
+          onClick={event => navigate(item,event)}>{staffRoutes[item].label}
+          {item === 'organizer' && reminders.due.length > 0 && <span className="staff-nav-badge" aria-label={reminders.due.length+' recordatorios'}>{reminders.due.length}</span>}</a>)}
       </nav>}
       <main className="workspace staff-workspace">
         {role === null ? <p role="alert" className="notice">{message || 'Tu cuenta no tiene un perfil activo de personal.'}</p> : <>
           {message && <p role="alert" className="notice">{message}</p>}
+          <ReminderBanner reminders={reminders} onOpen={() => navigate('organizer')}/>
           <Suspense fallback={<p role="status">Cargando panel…</p>}>
             {section && isAdminView(section) && <Admin catalog={catalog} user={session.user.id} section={section}/>}
             {section === 'till' && <Counter catalog={catalog} user={session.user.id} admin={role === 'admin'}/>}

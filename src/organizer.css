@@ -1,0 +1,41 @@
+/* Organizer: quick add, today, shortages, tasks, notes; reminder banner. */
+.org { display: grid; gap: 1rem; }
+.org-permission { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; padding: .7rem 1rem; border-radius: 12px; background: #eef3e6; font-size: .9rem; }
+.org-add { display: grid; gap: .7rem; }
+.org-kinds { display: inline-flex; gap: 3px; padding: 3px; border-radius: 10px; background: #ece6d6; width: fit-content; }
+.org-kinds button { min-height: 38px; padding: .3rem .9rem; border-radius: 8px; border: 0; background: transparent; color: #2c2a1f; font-weight: 750; }
+.org-kinds button[aria-pressed=true] { background: #fff; box-shadow: 0 1px 3px #0000001f; }
+.org-add > input { min-height: 48px; font-size: 1.05rem; }
+.org-add-row { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem .9rem; }
+.org-add-row label { display: grid; gap: .2rem; font-size: .84rem; }
+.org-add-row button { min-height: 44px; }
+.org-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.org-section { display: grid; gap: .5rem; align-content: start; }
+.org-section h2 { margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: .5rem; }
+.org-section h2 span { padding: .05rem .5rem; border-radius: 100px; background: #ece6d6; font-size: .8rem; font-family: 'DM Sans Variable', sans-serif; }
+.org-section ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.org-today { padding: .9rem; border-radius: 16px; background: #fdf0d2; }
+.org-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .7rem; align-items: start; padding: .7rem .8rem; border-radius: 12px; background: #fffdf7; box-shadow: 0 1px 3px #0000000f; }
+.org-item.is-done strong { text-decoration: line-through; color: var(--muted); }
+.org-check input { width: 1.35rem; height: 1.35rem; margin-top: .1rem; }
+.org-item-body { display: grid; gap: .2rem; min-width: 0; }
+.org-item-body strong { overflow-wrap: anywhere; }
+.org-item-body p { margin: 0; color: var(--muted); font-size: .9rem; white-space: pre-line; }
+.org-when { width: fit-content; padding: .1rem .5rem; border-radius: 100px; background: #ece6d6; font-size: .78rem; font-weight: 700; }
+.org-when.is-late { background: #fbd9c9; color: #8f2c10; }
+.org-item-actions { display: flex; gap: .2rem; }
+.org-item-actions .text-button { min-height: 32px; font-size: .82rem; }
+.org-notes { grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+.org-edit { display: grid; gap: .5rem; margin-top: .4rem; }
+
+.staff-nav-badge { margin-left: auto; padding: .05rem .5rem; border-radius: 100px; background: #c8401f; color: #fff; font-size: .75rem; font-weight: 800; }
+.staff-sidebar a { display: flex; align-items: center; gap: .5rem; }
+.reminder-banner { display: grid; gap: .4rem; margin-bottom: 1rem; padding: .7rem .9rem; border-radius: 14px; background: #2b170c; color: #fff3d9; }
+.reminder-item { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }
+.reminder-item strong { flex: 1 1 12rem; }
+.reminder-item button { min-height: 38px; }
+.reminder-banner button:not(.secondary):not(.text-button) { background: #ffc23d; color: #2b170c; }
+.org-note-mark { color: var(--muted); font-size: 1.1rem; line-height: 1.4; }
+.reminder-banner .secondary { background: transparent; color: #fff3d9; border-color: #ffffff55; }
+.reminder-banner .text-button { color: #ffc23d; justify-self: start; }
+@media (max-width: 760px) { .org-columns { grid-template-columns: 1fr; } }
