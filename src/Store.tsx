@@ -10,6 +10,7 @@ import './shop/store-dialogs.css';
 import './shop/order-flow.css';
 import {type Catalog} from './data';
 import {money,readStored,rpc,saveStored,type Product} from './model';
+import {tagLabels,useCurrency} from './shop/currency';
 
 type CartLine = {product_id:string; quantity:number; notes:string; option_ids?:string[]};
 type Draft = {key:string; lines:CartLine[]};
@@ -22,7 +23,8 @@ export function Store({catalog,source:channel='web',onPlaced,cartDialog,checkout
   const keepDraft = source !== 'pos';
   const canConfirm = !catalog.loading && !catalog.error;
   const storage = 'qc-cart-' + (tableSession ?? source);
-  const {categories,products,business} = catalog;
+  const {categories,products,business,popular} = catalog;
+  const currency = useCurrency(business);
   const [draft,setDraft] = useState(() => keepDraft ? readStored(storage,newDraft()) : newDraft());
   const [category,setCategory] = useState('');
   const [query,setQuery] = useState('');
@@ -52,13 +54,20 @@ export function Store({catalog,source:channel='web',onPlaced,cartDialog,checkout
     .filter(product => (product.name + ' ' + product.description).toLocaleLowerCase('es').includes(search));
 
   const productCard = (product:Product, grouped=false) => {
-    const photo = source === 'web' ? menuPhoto(product) : product.image_url;
-    return <article className="product" data-menu-reveal={source === 'web' ? '' : undefined} key={product.id}>
+    const web = source === 'web';
+    const photo = web ? menuPhoto(product) : product.image_url;
+    const soldOut = !product.available;
+    const badges = web ? [...(popular.has(product.id) ? [['popular','★ Más pedido']] : []),
+      ...(product.tags ?? []).filter(tag => tagLabels[tag]).map(tag => [tag,tagLabels[tag]])] : [];
+    return <article className={'product'+(soldOut ? ' is-sold-out' : '')} data-menu-reveal={web ? '' : undefined} key={product.id}>
       {photo && <img src={photo} alt="" width={800} height={500} loading="lazy"/>}
-      <div>{grouped ? <h4>{product.name}</h4> : <h3>{product.name}</h3>}{product.description && <p>{product.description}</p>}
-        <div className="row"><strong>{money(product.price)}</strong><button className={source==='web' ? 'public-product-button' : undefined}
-          aria-label={source==='web' ? 'Elegir '+product.name : undefined} disabled={busy || (source === 'web' && !business.accepting_orders)}
-          onClick={() => source==='web' || product.options?.length ? setCustomizing({product}) : add(product)}>{product.options?.length ? 'Personalizar' : 'Agregar'}</button></div>
+      <div>{grouped ? <h4>{product.name}</h4> : <h3>{product.name}</h3>}
+        {badges.length > 0 && <ul className="product-tags" aria-label="Etiquetas">{badges.map(([tag,label]) => <li key={tag} data-tag={tag}>{label}</li>)}</ul>}
+        {product.description && <p>{product.description}</p>}
+        <div className="row"><strong>{web ? currency.format(product.price) : money(product.price)}</strong>
+          {soldOut ? <span className="sold-out-label">Agotado</span> : <button className={web ? 'public-product-button' : undefined}
+          aria-label={web ? 'Elegir '+product.name : undefined} disabled={busy || (web && !business.accepting_orders)}
+          onClick={() => web || product.options?.length ? setCustomizing({product}) : add(product)}>{product.options?.length ? 'Personalizar' : 'Agregar'}</button>}</div>
       </div>
     </article>;
   };
@@ -200,7 +209,7 @@ export function Store({catalog,source:channel='web',onPlaced,cartDialog,checkout
       </form>}
   </>;
 
-  const customization = customizing && <ProductChoice product={customizing.product} publicChoice={source==='web'}
+  const customization = customizing && <ProductChoice product={customizing.product} publicChoice={source==='web'} format={source==='web' ? currency.format : money}
     initial={customizing.index === undefined ? undefined : {...draft.lines[customizing.index],option_ids:draft.lines[customizing.index].option_ids ?? []}}
     onClose={() => setCustomizing(null)} onSave={(choice:Choice) => {
       const line = {product_id:customizing.product.id,...choice};
@@ -221,6 +230,10 @@ export function Store({catalog,source:channel='web',onPlaced,cartDialog,checkout
   return <section ref={menu} id="menu" className={source === 'web' ? 'store shell storefront-carta' : 'store shell'} tabIndex={source === 'web' ? -1 : undefined}>
     <div className="section-head">
       <div><h2>{source === 'web' ? 'La carta' : tableSession ? 'Nueva comanda' : 'Nueva venta'}</h2></div>
+      {source === 'web' && currency.rate && <div className="currency-switch" role="group" aria-label="Moneda de los precios">
+        <button type="button" aria-pressed={currency.currency === 'USD'} onClick={() => currency.choose('USD')}>$</button>
+        <button type="button" aria-pressed={currency.currency === 'VES'} onClick={() => currency.choose('VES')}>Bs</button>
+      </div>}
       <button className="secondary store-cart-button" onClick={showCart} aria-haspopup={cartDialog ? 'dialog' : undefined}>Carrito <span aria-live="polite"><span key={count}>{count}</span></span></button>
     </div>
     <div className="store-grid">

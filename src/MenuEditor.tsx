@@ -5,6 +5,7 @@ import ImagePicker from './ImagePicker';
 import ProductOptionsEditor,{optionsProblem} from './ProductOptionsEditor';
 import type {OptionGroup,ProductOption} from './productOptions';
 import {saveCatalogImages} from './catalogImages';
+import {tagLabels} from './shop/currency';
 import './menu-editor.css';
 
 type Editor =
@@ -26,6 +27,8 @@ export default function MenuEditor({catalog}:{catalog:Catalog}) {
   const [error,setError] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   const {categories,products} = catalog;
+  // Listing and tags need the menu display migration; until then the fields stay hidden.
+  const displayFields = products.some(product => 'listed' in product);
 
   useEffect(() => {
     if (editor && !dialog.current?.open) dialog.current?.showModal();
@@ -109,6 +112,7 @@ export default function MenuEditor({catalog}:{catalog:Catalog}) {
       prep_minutes:Number(data.get('prep_minutes')),
       description:String(data.get('description') ?? '').trim(),
       available:data.get('available') === 'on',
+      ...(displayFields && {listed:data.get('listed') === 'on',tags:Object.keys(tagLabels).filter(tag => data.get('tag_'+tag) === 'on')}),
     };
     void save(() => saveCatalogImages(source,data,['image_url'],images => {
       const changes = {...row,...images};
@@ -203,6 +207,14 @@ export default function MenuEditor({catalog}:{catalog:Catalog}) {
             <ImagePicker name="image_url" label="Foto del producto" current={editor.item?.image_url}/>
             <label>Descripción<textarea name="description" defaultValue={editor.item?.description} maxLength={2000}/></label>
             <label className="check"><input name="available" type="checkbox" defaultChecked={editor.item?.available ?? true}/> Disponible para pedidos</label>
+            {displayFields && <>
+              <label className="check"><input name="listed" type="checkbox" defaultChecked={editor.item?.listed ?? true}/> Mostrar en la carta (si no está disponible, se verá como «Agotado»)</label>
+              <fieldset className="tag-picker"><legend>Etiquetas</legend>
+                {Object.entries(tagLabels).map(([tag,label]) => <label className="check" key={tag}>
+                  <input type="checkbox" name={'tag_'+tag} defaultChecked={editor.item?.tags?.includes(tag)}/> {label}</label>)}
+                <p className="muted">«Más pedido» se asigna solo con las ventas de los últimos 30 días.</p>
+              </fieldset>
+            </>}
           </>}
         </fieldset>
         {error && <p role="alert" className="notice">{error}</p>}

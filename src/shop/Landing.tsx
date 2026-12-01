@@ -4,6 +4,7 @@ import {bolivares} from './checkoutModel';
 import {menuPhoto} from './featuredMenu';
 import {hoursStatus,hoursText} from './hours';
 import {useNow} from '../data';
+import {useCurrency} from './currency';
 
 type Order = (product:Product)=>void;
 
@@ -119,9 +120,10 @@ export function Hero({business,ordering,onMenu,onLocation}:{
   </section>;
 }
 
-export function DishShowcase({products,categories,onBrowse}:{
-  products:readonly Product[]; categories:readonly Category[]; onBrowse:(categoryId:string)=>void;
+export function DishShowcase({business,products,categories,onBrowse}:{
+  business:Business; products:readonly Product[]; categories:readonly Category[]; onBrowse:(categoryId:string)=>void;
 }) {
+  const currency = useCurrency(business);
   return <div className="dish-showcase">
     {dishes.map((dish,index) => {
       const category = categories.find(item => normalize(item.name) === normalize(dish.category));
@@ -131,7 +133,7 @@ export function DishShowcase({products,categories,onBrowse}:{
         aria-labelledby={'dish-'+dish.key}>
         <div className="shell dish-show-layout">
           <div className="dish-show-copy" data-reveal="">
-            <p className="dish-show-kicker">{dish.category}{from !== null && <span>Desde {money(from)}</span>}</p>
+            <p className="dish-show-kicker">{dish.category}{from !== null && <span>Desde {currency.format(from)}</span>}</p>
             <Headline id={'dish-'+dish.key} lines={dish.lines} accent={dish.accent}/>
             <p className="hero-lead">{dish.lead}</p>
             <div className="hero-actions">
@@ -160,9 +162,10 @@ export function Ribbons() {
   </div>;
 }
 
-export function Signature({products,categories,ordering,onOrder}:{
-  products:readonly Product[]; categories:readonly Category[]; ordering:boolean; onOrder:Order;
+export function Signature({business,products,categories,ordering,onOrder}:{
+  business:Business; products:readonly Product[]; categories:readonly Category[]; ordering:boolean; onOrder:Order;
 }) {
+  const currency = useCurrency(business);
   const authorIds = new Set(categories.filter(category => normalize(category.name).includes('de autor')).map(category => category.id));
   const cachapaIds = new Set(categories.filter(category => normalize(category.name).startsWith('cachapa')).map(category => category.id));
   const available = products.filter(product => product.available && product.price > 0);
@@ -185,7 +188,7 @@ export function Signature({products,categories,ordering,onOrder}:{
               <h3>{product.name}</h3>
               <p>{product.description}</p>
               <footer>
-                <strong>{money(product.price)}</strong>
+                <strong>{currency.format(product.price)}</strong>
                 {ordering ? <button type="button" onClick={() => onOrder(product)} aria-label={'Agregar '+product.name}>
                   <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
                 </button> : <a href="#menu" aria-label={'Ver '+product.name+' en la carta'}>Ver</a>}

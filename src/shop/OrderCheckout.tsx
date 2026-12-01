@@ -56,6 +56,11 @@ export default function OrderCheckout({business,subtotal,count,basket,busy,block
   const instructions = method==='transfer' ? settings?.transfer_instructions : method==='binance' ? settings?.binance_instructions : null;
   const cashTotal = cashCurrency==='VES' && rate ? Math.round(total*rate*100)/100 : total;
   const cashFormat = cashCurrency==='VES' ? bolivares : money;
+  const usdt = (amount:number) => new Intl.NumberFormat('es-VE',{minimumFractionDigits:2,maximumFractionDigits:2}).format(amount)+' USDT';
+  // Each method shows what the customer will actually pay with it.
+  const paymentAmount = (option:PaymentMethod) => option==='binance' ? usdt(total)
+    : option==='cash' ? (rate ? money(total)+' o '+bolivares(total*rate) : money(total))
+    : rate ? bolivares(total*rate) : money(total);
 
   function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -145,7 +150,7 @@ export default function OrderCheckout({business,subtotal,count,basket,busy,block
         <div className="checkout-options" role="group" aria-label="Método de pago">
           {options.map(option=><label className="checkout-option" key={option}>
             <input type="radio" name="method" checked={method===option} onChange={()=>setPayment(option)}/>
-            <strong>{labels[option]}</strong>
+            <span><strong>{labels[option]}</strong><small>{paymentAmount(option)}</small></span>
           </label>)}
         </div>
         {instructions && <p className="checkout-instructions">{instructions}</p>}

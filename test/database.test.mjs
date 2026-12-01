@@ -36,7 +36,7 @@ before(async () => {
     alter table storage.objects enable row level security;
     create publication supabase_realtime;
   `);
-  for (const file of ['202611250001_core.sql','202611250002_reports.sql','202611250003_catalog_images.sql','202611250004_menu_starters.sql','202611250005_product_options.sql','202611260001_table_service.sql','202611280001_web_checkout.sql','202612010001_web_order_guard.sql','202612020001_option_groups.sql','202612020002_opening_hours.sql']) {
+  for (const file of ['202611250001_core.sql','202611250002_reports.sql','202611250003_catalog_images.sql','202611250004_menu_starters.sql','202611250005_product_options.sql','202611260001_table_service.sql','202611280001_web_checkout.sql','202612010001_web_order_guard.sql','202612020001_option_groups.sql','202612020002_opening_hours.sql','202612020003_menu_display.sql']) {
     await db.exec(await readFile(new URL('../supabase/migrations/'+file,import.meta.url),'utf8'));
   }
   for (const [id,role] of [[admin,'admin'],[cashier,'cashier'],[kitchen,'kitchen'],[secondAdmin,'admin']]) {
@@ -162,7 +162,7 @@ test('el consolidado agrega más de mil cobros en la base de datos', async () =>
   assert.equal(summary.methods.transfer,2252.25);
 });
 
-test('solo administración modifica el menú y los agotados salen de la tienda', async () => {
+test('solo administración modifica el menú y los agotados se ven en la tienda sin poder pedirse', async () => {
   await acting(admin);
   const category = await value("insert into categories(name) values ('Categoría de menú') returning id value");
   const item = await value("insert into products(category_id,name,price) values ($1,'Producto editable',6) returning id value",[category]);
@@ -174,11 +174,15 @@ test('solo administración modifica el menú y los agotados salen de la tienda',
   assert.equal(await value('select available value from products where id=$1',[item]),false);
   assert.equal((await db.query('update products set available=true where id=$1',[item])).affectedRows,0);
   await acting(null);
-  assert.equal(await value('select id value from products where id=$1',[item]),undefined);
+  assert.equal(await value('select available value from products where id=$1',[item]),false);
   assert.equal(await value('select name value from categories where id=$1',[category]),'Categoría renombrada');
+  await acting(admin);
+  await db.query('update products set listed=false where id=$1',[item]);
+  await acting(null);
+  assert.equal(await value('select id value from products where id=$1',[item]),undefined);
 
   await acting(admin);
-  await db.query('update products set available=true where id=$1',[item]);
+  await db.query('update products set available=true, listed=true where id=$1',[item]);
   const empty = await value("insert into categories(name) values ('Categoría vacía') returning id value");
   assert.equal(await value('delete from categories where id=$1 returning id value',[empty]),empty);
   await acting(null);
@@ -333,7 +337,8 @@ test('el menú impreso incorpora sus 23 precios y conserva los productos y ajust
   assert.equal(await value("select count(*) value from products p join categories c on c.id=p.category_id where c.name='Almuerzos'"),4);
   await acting(null);
   assert.equal(Number(await value("select price value from products where name='Q’ Hamburguesa'")),10);
-  assert.equal(await value('select id value from products where id=$1',[edited]),undefined);
+  // A priced product that is not available is listed as sold out.
+  assert.equal(await value('select available value from products where id=$1',[edited]),false);
 });
 
 test('la segunda hoja incorpora solo bebidas y conserva los precios que ya están configurados', async () => {
@@ -523,4 +528,25 @@ test('el horario semanal decide si se pide ya o se programa, incluso pasada la m
   assert.ok(await order());
   await setHours('[]');
   assert.ok(await order());
+});
+
+test('la carta muestra agotados y etiquetas, oculta borradores y calcula los más pedidos', async () => {
+  await db.exec('reset role');
+  const sold = crypto.randomUUID(), draft = crypto.randomUUID();
+  await db.query("insert into products(id,category_id,name,price,available) values($1,$2,'Agotado de prueba',4,false),($3,$2,'Borrador de prueba',0,true)",[sold,group,draft]);
+  await db.query('update products set listed=false where id=$1',[draft]);
+  await assert.rejects(db.query("update products set tags='{inventada}' where id=$1",[sold]),{code:'23514'});
+  await db.query("update products set tags='{nuevo,picante}' where id=$1",[sold]);
+  await acting(null);
+  const names = (await db.query('select name,tags from products')).rows;
+  assert.ok(names.some(row => row.name === 'Agotado de prueba' && row.tags.join() === 'nuevo,picante'));
+  assert.ok(!names.some(row => row.name === 'Borrador de prueba'));
+  await assert.rejects(value("select place_order($1,'pos','pickup','x',null,null,null,'[]') value",[crypto.randomUUID()]),/permission denied/);
+  const popular = (await db.query('select product_id from popular_products()')).rows.map(row => row.product_id);
+  assert.ok(popular.includes(product));
+  assert.ok(!popular.includes(sold));
+  await acting(admin);
+  assert.ok((await db.query('select id from products where id=$1',[draft])).rows.length === 1);
+  await db.exec('reset role');
+  await db.query('delete from products where id = any($1)',[[sold,draft]]);
 });

@@ -18,7 +18,7 @@ export const labels: Record<string, string> = {
   in_progress:'En progreso', waiting:'En espera', completed:'Completado', archived:'Archivado',
 };
 
-export type Product = {id:string; category_id:string; name:string; description:string; image_url:string|null; price:number; available:boolean; prep_minutes:number; options?:ProductOption[]; option_groups?:OptionGroup[]};
+export type Product = {id:string; category_id:string; name:string; description:string; image_url:string|null; price:number; available:boolean; prep_minutes:number; options?:ProductOption[]; option_groups?:OptionGroup[]; listed?:boolean; tags?:string[]};
 export type Category = {id:string; name:string};
 export type Business = {name:string; slogan:string; logo_url:string|null; hero_url:string|null; address:string|null; hours:string|null; whatsapp:string|null; accepting_orders:boolean; timezone:string; checkout?:CheckoutSettings; opening_hours?:OpeningHours};
 export const initialBusiness: Business = {

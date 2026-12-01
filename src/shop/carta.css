@@ -91,3 +91,20 @@
 .portal .storefront-carta .catalog-sections .product.menu-revealed { animation: none; }
   .portal .storefront-carta .menu-controls .chips button,.portal .storefront-carta .catalog-sections .product { transition: none; }
 }
+
+/* Badges, sold-out products and the $ / Bs switch. */
+.product-tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem; }
+.product-tags li { padding: .18rem .55rem; border-radius: 100px; font-size: .74rem; font-weight: 750; background: #f3e7cc; color: #5b3a12; }
+.product-tags li[data-tag=popular] { background: #2b170c; color: #ffc23d; }
+.product-tags li[data-tag=nuevo] { background: #ffe6a6; color: #6b4300; }
+.product-tags li[data-tag=picante] { background: #fde0d6; color: #a12f12; }
+.product-tags li[data-tag=vegetariano] { background: #dff0d2; color: #2f5d1a; }
+.product-tags li[data-tag=recomendado] { background: #e8e1f5; color: #4a3577; }
+.portal .storefront-carta .catalog-sections .product.is-sold-out { background: #f6f1e4; box-shadow: none; }
+.portal .storefront-carta .catalog-sections .product.is-sold-out > img { filter: grayscale(.85) opacity(.6); }
+.portal .storefront-carta .catalog-sections .product.is-sold-out :is(h3,h4,p,strong) { opacity: .6; }
+.sold-out-label { padding: .35rem .7rem; border-radius: 8px; background: #e6dcc6; color: #6a5d45; font-size: .82rem; font-weight: 750; }
+.currency-switch { margin-left: auto; display: inline-flex; padding: 3px; border-radius: 100px; background: #eee5cf; }
+.portal .currency-switch button { min-height: 36px; min-width: 3rem; padding: 0 .9rem; border-radius: 100px; border: 0; background: transparent; color: #4a3b26; font-weight: 800; }
+.portal .currency-switch button[aria-pressed=true] { background: #2b170c; color: #ffc23d; }
+.portal .storefront-carta .section-head { gap: .8rem; flex-wrap: wrap; }

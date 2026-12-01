@@ -40,8 +40,8 @@ export default function Portal() {
     <main>
       <Hero business={business} ordering={ordering} onMenu={showCachapas} onLocation={showLocation}/>
       <Ribbons/>
-      <Signature products={products} categories={categories} ordering={ordering} onOrder={product => store.current?.orderFeatured(product)}/>
-      <DishShowcase products={products} categories={categories} onBrowse={id => store.current?.browseCategory(id)}/>
+      <Signature business={business} products={products} categories={categories} ordering={ordering} onOrder={product => store.current?.orderFeatured(product)}/>
+      <DishShowcase business={business} products={products} categories={categories} onBrowse={id => store.current?.browseCategory(id)}/>
       <Budare/>
       <Store catalog={catalog} cartDialog={cartDialog} actionsRef={store}/>
       <Closing business={business} ordering={ordering} onMenu={showCachapas} onLocation={showLocation}/>

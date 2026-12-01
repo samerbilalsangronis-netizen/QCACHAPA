@@ -6,8 +6,8 @@ import QuantityControl from './QuantityControl';
 
 export type Choice = {quantity:number;notes:string;option_ids:string[]};
 
-export default function ProductChoice({product,initial,publicChoice=false,onSave,onClose}:{
-  product:Product; initial?:Choice; publicChoice?:boolean; onSave:(choice:Choice)=>void; onClose:()=>void;
+export default function ProductChoice({product,initial,publicChoice=false,format=money,onSave,onClose}:{
+  product:Product; initial?:Choice; publicChoice?:boolean; format?:(amount:number)=>string; onSave:(choice:Choice)=>void; onClose:()=>void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [ids,setIds] = useState(() => selectedOptions(product.options,initial?.option_ids).map(option => option.id));
@@ -19,7 +19,7 @@ export default function ProductChoice({product,initial,publicChoice=false,onSave
   const price = configuredPrice(product.price,selectedOptions(product.options,ids));
   const photo = publicChoice && menuPhoto(product);
   const action = initial ? 'Guardar cambios' : 'Agregar al pedido';
-  const total = money(price * (quantity || 0));
+  const total = format(price * (quantity || 0));
   const heading = <h2 id="choice-title">{product.name}</h2>;
   const close = <button type="button" className={publicChoice ? 'choice-close' : 'secondary'}
     aria-label="Cerrar opciones" onClick={() => dialog.current?.close()}>×</button>;
@@ -52,13 +52,13 @@ export default function ProductChoice({product,initial,publicChoice=false,onSave
         </div>}
         <div className="choice-details">
           {publicChoice ? <header className="choice-intro">
-            <div className="choice-title-row">{heading}<strong className="choice-price">{money(product.price)}</strong></div>
+            <div className="choice-title-row">{heading}<strong className="choice-price">{format(product.price)}</strong></div>
             {product.description && <p>{product.description}</p>}
           </header> : <>
             <div className="row store-dialog-heading">{heading}{close}</div>
             {product.description && <p>{product.description}</p>}
           </>}
-          {groups.map(group => <OptionGroupChoice key={group.id} group={group} ids={ids} alert={incomplete === group.id && missing?.id === group.id}
+          {groups.map(group => <OptionGroupChoice key={group.id} group={group} ids={ids} format={format} alert={incomplete === group.id && missing?.id === group.id}
             options={(product.options ?? []).filter(option => option.group === group.id)} onChange={next => {setIds(next);setIncomplete(null);}}/>)}
           {(['extra','remove'] as const).map(kind => {
             const options = (product.options ?? []).filter(option => option.kind === kind && !option.group);
@@ -69,7 +69,7 @@ export default function ProductChoice({product,initial,publicChoice=false,onSave
                   setIds(current => event.target.checked ? [...current,option.id] : current.filter(id => id !== option.id));
                 }}/>
                 <span>{kind === 'remove' ? 'Sin ' : ''}{option.label}</span>
-                {option.price > 0 && <strong>+{money(option.price)}</strong>}
+                {option.price > 0 && <strong>+{format(option.price)}</strong>}
               </label>)}
             </fieldset>;
           })}
@@ -88,8 +88,8 @@ export default function ProductChoice({product,initial,publicChoice=false,onSave
   </dialog>;
 }
 
-function OptionGroupChoice({group,options,ids,alert,onChange}:{
-  group:OptionGroup; options:ProductOption[]; ids:string[]; alert:boolean; onChange:(ids:string[])=>void;
+function OptionGroupChoice({group,options,ids,alert,format,onChange}:{
+  group:OptionGroup; format:(amount:number)=>string; options:ProductOption[]; ids:string[]; alert:boolean; onChange:(ids:string[])=>void;
 }) {
   const chosen = options.filter(option => ids.includes(option.id)).map(option => option.id);
   const others = ids.filter(id => !options.some(option => option.id === id));
@@ -118,7 +118,7 @@ function OptionGroupChoice({group,options,ids,alert,onChange}:{
             disabled={!active && !single && chosen.length >= group.max} onChange={() => toggle(option.id)}
             onClick={event => {if (single && active && group.min === 0) {event.preventDefault();toggle(option.id);}}}/>
           <span>{option.label}</span>
-          {option.price > 0 && <small>+{money(option.price)}</small>}
+          {option.price > 0 && <small>+{format(option.price)}</small>}
         </label>;
       })}
     </div>

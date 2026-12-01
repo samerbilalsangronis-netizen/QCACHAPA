@@ -386,3 +386,9 @@
   .reveal-ready [data-reveal] { opacity: 1; translate: none; transition: none; }
 }
 .dish-show.tone-green .dish-stickers li:nth-child(2) { background: var(--corn); color: var(--budare); }
+
+/* Keep sticky menu controls and anchors clear of the sticky header on wide screens. */
+@media (min-width: 621px) {
+  .portal .storefront-carta { scroll-margin-top: var(--storefront-header-height); }
+  .portal .storefront-carta .menu-controls { top: calc(var(--storefront-header-height) + 1rem); }
+}

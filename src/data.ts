@@ -7,6 +7,7 @@ export function useCatalog(refreshWhileVisible = false) {
   const [products,setProducts] = useState<Product[]>([]);
   const [loading,setLoading] = useState(Boolean(db));
   const [error,setError] = useState('');
+  const [popular,setPopular] = useState<ReadonlySet<string>>(new Set());
   const request = useRef(0);
   const refresh = useCallback(async () => {
     if (!db) return;
@@ -23,6 +24,12 @@ export function useCatalog(refreshWhileVisible = false) {
     if (groups.data) setCategories(groups.data);
     if (items.data) setProducts(items.data);
     setLoading(false);
+  },[]);
+  useEffect(() => {
+    // Best sellers for the "Más pedido" badge; optional until its migration is applied.
+    void db?.rpc('popular_products').then(({data}) => {
+      if (Array.isArray(data)) setPopular(new Set(data.map((row:{product_id:string}) => row.product_id)));
+    });
   },[]);
   useEffect(() => {
     void refresh();
@@ -47,7 +54,7 @@ export function useCatalog(refreshWhileVisible = false) {
       window.removeEventListener('online',refresh);
     };
   },[refresh,refreshWhileVisible]);
-  return {business,categories,products,loading,error,refresh};
+  return {business,categories,products,loading,error,refresh,popular};
 }
 export type Catalog = ReturnType<typeof useCatalog>;
 

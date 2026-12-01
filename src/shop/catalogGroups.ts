@@ -17,7 +17,14 @@ export function publicMenuGroups(categories:readonly Category[],products:readonl
   }
   const other:MenuGroup = {id:'otros',name:'Otros',categoryIds:[],products:[]};
   for (const product of products) {
-    if (product.available) (byCategory.get(product.category_id) ?? other).products.push(product);
+    if (publicProduct(product)) (byCategory.get(product.category_id) ?? other).products.push(product);
   }
+  for (const group of [...groups.values(),other]) group.products.sort((a,b) => Number(b.available) - Number(a.available));
   return [...groups.values(),other].filter(group => group.products.length > 0);
+}
+
+// Products the public menu shows: available ones and priced, listed ones that are sold out.
+// Mirrors the products_read policy so staff browsing the storefront see the same menu.
+export function publicProduct(product:Product) {
+  return product.listed !== false && (product.available || product.price > 0);
 }
