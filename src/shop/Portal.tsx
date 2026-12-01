@@ -2,7 +2,7 @@ import {useRef,useState} from 'react';
 import {Store,type StoreActions} from '../Store';
 import Brand from '../Brand';
 import {useCatalog} from '../data';
-import {Budare,Closing,Hero,Ribbons,Signature,WhatsAppButton,useReveal} from './Landing';
+import {Budare,Closing,DishShowcase,Hero,Ribbons,Signature,WhatsAppButton,useReveal} from './Landing';
 import VisitorDialogs,{type VisitorSection} from './VisitorDialogs';
 import './landing.css';
 import './carta.css';
@@ -41,6 +41,7 @@ export default function Portal() {
       <Hero business={business} ordering={ordering} onMenu={showCachapas} onLocation={showLocation}/>
       <Ribbons/>
       <Signature products={products} categories={categories} ordering={ordering} onOrder={product => store.current?.orderFeatured(product)}/>
+      <DishShowcase products={products} categories={categories} onBrowse={id => store.current?.browseCategory(id)}/>
       <Budare/>
       <Store catalog={catalog} cartDialog={cartDialog} actionsRef={store}/>
       <Closing business={business} ordering={ordering} onMenu={showCachapas} onLocation={showLocation}/>

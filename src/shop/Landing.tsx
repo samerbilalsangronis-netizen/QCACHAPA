@@ -30,6 +30,48 @@ function normalize(text:string) {
   return text.trim().normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('es');
 }
 
+type Dish = {
+  key:string; category:string; lines:[string,string]; accent:string; lead:string;
+  stickers:[string,string,string]; alt:string; tone?:'green'; cta:string;
+};
+
+// Hero-style showcases for the rest of the menu, in the order they appear on scroll.
+const dishes:readonly Dish[] = [
+  {key:'hamburguesa',category:'Hamburguesas',lines:['La burger','más'],accent:'completa',cta:'Ver hamburguesas',
+    lead:'Croqueta de res o filete de pollo, chuleta, tocineta, huevo, quesos y papas fritas. Para llegar con hambre.',
+    stickers:['¡Con papas!','Tocineta','Huevo frito'],alt:'Q’ Hamburguesa con huevo, tocineta y papas fritas'},
+  {key:'pabellon',category:'Almuerzos',lines:['Almuerzos','con sazón'],accent:'criolla',tone:'green',cta:'Ver almuerzos',
+    lead:'Pabellón, pollo guisado, asado negro y pescado frito con sus contornos de siempre.',
+    stickers:['Pabellón criollo','Tajadas','Caraotas'],alt:'Pabellón criollo con caraotas, arroz, carne mechada y tajadas'},
+  {key:'patacon',category:'Patacones',lines:['El patacón','que'],accent:'cruje',cta:'Ver patacones',
+    lead:'Plátano verde frito, relleno de carne, pollo o cochino, jamón, quesos y salsas.',
+    stickers:['Plátano verde','¡Mixto!','Bien relleno'],alt:'Patacón mixto relleno de carnes, jamón y quesos'},
+  {key:'perro',category:'Perros calientes',lines:['El perro','bien'],accent:'cargado',tone:'green',cta:'Ver perros calientes',
+    lead:'Salchicha frita, jamón, queso amarillo, ensalada rallada, salsas, pepinillos y papas fritas.',
+    stickers:['Papas fritas','Queso rallado','Salsas'],alt:'Perro caliente con salsas, queso y papas fritas'},
+];
+
+function Frame({photo,alt,stickers,steam=false,priority=false}:{
+  photo:string; alt:string; stickers:readonly string[]; steam?:boolean; priority?:boolean;
+}) {
+  return <div className="dish-frame">
+    <div className="dish-frame-photo">
+      <img src={'/escaparate/'+photo+'.webp'} srcSet={'/escaparate/'+photo+'-480.webp 480w, /escaparate/'+photo+'.webp 768w'}
+        sizes="(max-width: 860px) 92vw, 36rem" width={768} height={1024} alt={alt}
+        loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'}/>
+      {steam && <span className="steam" aria-hidden="true"><i/><i/><i/></span>}
+    </div>
+    <ul className="dish-stickers" aria-hidden="true">{stickers.map(label => <li key={label}>{label}</li>)}</ul>
+  </div>;
+}
+
+function Headline({lines,accent,id,as:Tag='h2'}:{lines:readonly string[]; accent:string; id:string; as?:'h1'|'h2'}) {
+  return <Tag id={id} className="dish-title">
+    {lines.map(line => <span className="hero-line" key={line}>{line}</span>)}
+    <span className="hero-line hero-accent">{accent}</span>
+  </Tag>;
+}
+
 export function Hero({business,ordering,onMenu,onLocation}:{
   business:Business; ordering:boolean; onMenu:()=>void; onLocation:()=>void;
 }) {
@@ -45,24 +87,13 @@ export function Hero({business,ordering,onMenu,onLocation}:{
       <path key="p" d="M3 7h18v10H3zM7 12h.01M17 12h.01M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/>],
   ];
   return <section className="hero" aria-labelledby="hero-title">
-    <div className="hero-photo" aria-hidden="true">
-      <picture>
-        <source media="(min-width: 861px)" srcSet="/portada/cachapa.webp"/>
-        <img src="/portada/cachapa-movil.webp" alt="" fetchPriority="high"/>
-      </picture>
-      <span className="steam"><i/><i/><i/></span>
-    </div>
     <div className="shell hero-layout">
       <div className="hero-copy">
         <p className={'hero-status'+(ordering ? ' is-open' : '')}>
           <span aria-hidden="true"/>{ordering ? 'Recibiendo pedidos ahora' : 'Pedidos en línea cerrados'}
           {business.hours && <small>{business.hours}</small>}
         </p>
-        <h1 id="hero-title">
-          <span className="hero-line">La cachapa</span>
-          <span className="hero-line">que te</span>
-          <span className="hero-line hero-accent">derrite</span>
-        </h1>
+        <Headline as="h1" id="hero-title" lines={['La cachapa','que te']} accent="derrite"/>
         <p className="hero-lead">Maíz tierno dorado al budare, queso de mano que se estira y todo el sabor de Venezuela en cada mordisco.</p>
         <div className="hero-actions">
           <a className="hero-cta" href="#menu" onClick={onMenu}>
@@ -72,11 +103,7 @@ export function Hero({business,ordering,onMenu,onLocation}:{
           <button type="button" className="hero-ghost" aria-haspopup="dialog" onClick={onLocation}>Cómo llegar</button>
         </div>
       </div>
-      <ul className="hero-stickers" aria-hidden="true">
-        <li>¡Queso de mano!</li>
-        <li>Maíz tierno</li>
-        <li>Recién hecha</li>
-      </ul>
+      <Frame photo="cachapa" alt="Cachapa dorada con queso de mano" stickers={['¡Queso de mano!','Maíz tierno','Recién hecha']} steam priority/>
     </div>
     <ul className="shell hero-facts" aria-label="Datos del servicio">
       {facts.map(([title,detail,icon]) => <li key={title}>
@@ -87,7 +114,38 @@ export function Hero({business,ordering,onMenu,onLocation}:{
   </section>;
 }
 
-const ribbon = ['Cachapas','Arepas de maíz','Patacones','Tequeños','Q’ Hamburguesa','Perros calientes','Merengadas'];
+export function DishShowcase({products,categories,onBrowse}:{
+  products:readonly Product[]; categories:readonly Category[]; onBrowse:(categoryId:string)=>void;
+}) {
+  return <div className="dish-showcase">
+    {dishes.map((dish,index) => {
+      const category = categories.find(item => normalize(item.name) === normalize(dish.category));
+      const prices = category ? products.filter(item => item.available && item.price > 0 && item.category_id === category.id).map(item => item.price) : [];
+      const from = prices.length ? Math.min(...prices) : null;
+      return <section key={dish.key} className={'dish-show'+(index % 2 ? ' is-flipped' : '')+(dish.tone ? ' tone-'+dish.tone : '')}
+        aria-labelledby={'dish-'+dish.key}>
+        <div className="shell dish-show-layout">
+          <div className="dish-show-copy" data-reveal="">
+            <p className="dish-show-kicker">{dish.category}{from !== null && <span>Desde {money(from)}</span>}</p>
+            <Headline id={'dish-'+dish.key} lines={dish.lines} accent={dish.accent}/>
+            <p className="hero-lead">{dish.lead}</p>
+            <div className="hero-actions">
+              <a className="hero-cta" href="#menu" onClick={() => {if (category) onBrowse(category.id);}}>
+                {dish.cta}
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+            </div>
+          </div>
+          <div className="dish-show-media" data-reveal="">
+            <Frame photo={dish.key} alt={dish.alt} stickers={dish.stickers} steam={dish.key !== 'perro'}/>
+          </div>
+        </div>
+      </section>;
+    })}
+  </div>;
+}
+
+const ribbon = ['Cachapas','Almuerzos','Q’ Hamburguesa','Arepas de maíz','Patacones','Perros calientes','Tequeños','Merengadas'];
 
 export function Ribbons() {
   const words = (key:string) => [...ribbon,...ribbon].map((word,index) => <span key={key+index}>{word}<i aria-hidden="true">✺</i></span>);
