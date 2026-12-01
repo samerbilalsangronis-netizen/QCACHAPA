@@ -36,7 +36,7 @@ before(async () => {
     alter table storage.objects enable row level security;
     create publication supabase_realtime;
   `);
-  for (const file of ['202611250001_core.sql','202611250002_reports.sql','202611250003_catalog_images.sql','202611250004_menu_starters.sql','202611250005_product_options.sql','202611260001_table_service.sql','202611280001_web_checkout.sql']) {
+  for (const file of ['202611250001_core.sql','202611250002_reports.sql','202611250003_catalog_images.sql','202611250004_menu_starters.sql','202611250005_product_options.sql','202611260001_table_service.sql','202611280001_web_checkout.sql','202612010001_web_order_guard.sql']) {
     await db.exec(await readFile(new URL('../supabase/migrations/'+file,import.meta.url),'utf8'));
   }
   for (const [id,role] of [[admin,'admin'],[cashier,'cashier'],[kitchen,'kitchen'],[secondAdmin,'admin']]) {
@@ -56,9 +56,14 @@ async function acting(user) {
 async function value(query,params = []) {
   return (await db.query(query,params)).rows[0]?.value;
 }
-function place(key,source='web',expectedPrice=5.55) {
-  return value("select place_order($1,$2,'pickup','Cliente de prueba',null,null,'Sin cubiertos',$3) value",
-    [key,source,JSON.stringify([{product_id:product,quantity:2,expected_price:expectedPrice,notes:'Sin mantequilla'}])]);
+const randomPhone = () => '0414'+String(Math.floor(Math.random()*1e7)).padStart(7,'0');
+function place(key,source='web',expectedPrice=5.55,phone=randomPhone()) {
+  const lines = JSON.stringify([{product_id:product,quantity:2,expected_price:expectedPrice,notes:'Sin mantequilla'}]);
+  if (source === 'web') {
+    return value("select place_web_order($1,'pickup','Cliente de prueba',$2,null,'Sin cubiertos',$3,$4) value",
+      [key,phone,lines,JSON.stringify({payment:'cash',cash_currency:'USD',expected_fee:0})]);
+  }
+  return value("select place_order($1,$2,'pickup','Cliente de prueba',null,null,'Sin cubiertos',$3) value",[key,source,lines]);
 }
 
 test('pedido público, caja, cocina, cobro y cierre con permisos e idempotencia', async () => {
@@ -66,14 +71,14 @@ test('pedido público, caja, cocina, cobro y cierre con permisos e idempotencia'
   await acting(null);
   await assert.rejects(place(key),/cerrados/);
   await assert.rejects(db.query('select * from orders'),/permission denied/);
-  await assert.rejects(place(key,'pos'),/Sin permiso/);
+  await assert.rejects(place(key,'pos'),/permission denied/);
   await acting(admin);
   await db.exec('update business set accepting_orders = true');
   await acting(null);
   await assert.rejects(place(key,'web',1),/Cambió el precio/);
-  const placed = await place(key);
+  const placed = await place(key,'web',5.55,'04140000001');
   assert.equal(placed.total,11.1);
-  assert.deepEqual(await place(key),placed);
+  assert.deepEqual(await place(key,'web',5.55,'04140000001'),placed);
   assert.equal(await value('select track_order($1) value',[crypto.randomUUID()]),null);
   assert.equal((await value('select track_order($1) value',[placed.tracking_key])).status,'received');
 
@@ -416,4 +421,38 @@ test('checkout valida delivery, hora y efectivo, despacha y protege datos person
   const trackedTransfer = await value('select track_order($1) value',[transfer.tracking_key]);
   assert.equal(trackedTransfer.payment_instructions,'Datos de pago originales');
   assert.equal(trackedTransfer.ves_rate,50);
+});
+
+test('los pedidos web solo entran por el checkout y los límites protegen a los demás clientes', async () => {
+  await db.exec("reset role; update orders set created_at=now()-interval '1 hour' where source='web'");
+  await db.exec("update business set accepting_orders=true");
+  const lines = JSON.stringify([{product_id:product,quantity:1,expected_price:5.55}]);
+  const direct = (role) => db.query("select place_order($1,'web','pickup','Atajo',null,null,null,$2)",[crypto.randomUUID(),lines]);
+  await acting(null);
+  await assert.rejects(direct(),/permission denied/);
+  await assert.rejects(db.query("select place_order_core($1,'web','pickup','Atajo',null,null,null,$2)",[crypto.randomUUID(),lines]),/permission denied/);
+  await acting(cashier);
+  await assert.rejects(direct(),/Solicitud inválida/);
+  await assert.rejects(db.query("select place_order_core($1,'web','pickup','Atajo',null,null,null,$2)",[crypto.randomUUID(),lines]),/permission denied/);
+
+  await acting(null);
+  for (let i = 0; i < 3; i++) await place(crypto.randomUUID(),'web',5.55,'0412 555 0000');
+  await assert.rejects(place(crypto.randomUUID(),'web',5.55,'+58 412-555-0000'),/varios pedidos con este WhatsApp/);
+  assert.ok(await place(crypto.randomUUID()));
+
+  await db.exec("reset role; update orders set created_at=now()-interval '1 hour' where source='web'");
+  const fromConnection = async (ip) => {
+    await db.query("select set_config('request.headers',$1,false)",[JSON.stringify({'x-forwarded-for':ip+', 10.0.0.1'})]);
+    return place(crypto.randomUUID());
+  };
+  await acting(null);
+  for (let i = 0; i < 10; i++) await fromConnection('203.0.113.7');
+  await assert.rejects(fromConnection('203.0.113.7'),/desde esta conexión/);
+  assert.ok(await fromConnection('198.51.100.4'));
+  await db.query("select set_config('request.headers',$1,false)",[JSON.stringify({'cf-connecting-ip':'198.51.100.9','x-forwarded-for':'203.0.113.7'})]);
+  assert.ok(await place(crypto.randomUUID()));
+  await db.query("select set_config('request.headers','',false)");
+  await db.exec('reset role');
+  assert.equal(await value("select count(*)::int value from orders where source='web' and client_ip='198.51.100.9'"),1);
+  assert.equal(await value("select count(*)::int value from orders where source='web' and created_at > now()-interval '1 minute' and checkout_details = '{}'::jsonb"),0);
 });
