@@ -11,6 +11,7 @@ import './shop/order-flow.css';
 import {type Catalog} from './data';
 import {money,readStored,rpc,saveStored,type Product} from './model';
 import {tagLabels,useCurrency} from './shop/currency';
+import {flightMs} from './shop/flyToCart';
 
 type CartLine = {product_id:string; quantity:number; notes:string; option_ids?:string[]};
 type Draft = {key:string; lines:CartLine[]};
@@ -227,7 +228,8 @@ export function Store({catalog,source:channel='web',onPlaced,cartDialog,checkout
       const line = {product_id:customizing.product.id,...choice};
       const index = customizing.index;
       update(index === undefined ? [...draft.lines,line] : draft.lines.map((item,i) => i === index ? line : item));
-      if (customizing.fromFeature) requestAnimationFrame(showCart);
+      // Let the photo reach the basket before the basket opens.
+      if (customizing.fromFeature) window.setTimeout(showCart,matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : flightMs + 80);
     }}/>;
 
   if (checkout) return <section className="checkout-basket" aria-label="Detalles del pedido">
@@ -269,7 +271,9 @@ export function Store({catalog,source:channel='web',onPlaced,cartDialog,checkout
             <button type="button" onClick={() => {update(repeatable);showCart();}}>Repetir mi último pedido</button>
           </div>}
           {catalog.error && <p role="alert" className="notice">{catalog.error}</p>}
-          {catalog.loading ? <p role="status">Cargando menú…</p> : visible.length ? <div className="catalog-sections">
+          {catalog.loading ? (source === 'web' ? <div className="skeleton-grid" role="status" aria-label="Cargando menú">
+            {Array.from({length:6},(_,index) => <div className="skeleton-card" key={index}><span/><div><span/><span/><span/></div></div>)}
+          </div> : <p role="status">Cargando menú…</p>) : visible.length ? <div className="catalog-sections">
             {source === 'web' && selectedGroup ? <section className="catalog-section" key={selectedGroup.id} aria-label={selectedGroup.name}>
               <h3 data-menu-reveal="">{selectedGroup.name}</h3>
               <div className="products">{visible.map(product => productCard(product,true))}</div>

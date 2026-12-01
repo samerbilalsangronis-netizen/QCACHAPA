@@ -1,0 +1,155 @@
+/* Motion layer: shared timing tokens, page transitions, dialog enter/exit,
+   feedback and scroll-linked effects. Only transform and opacity animate,
+   entries decelerate, exits are quicker, and every effect stops for visitors
+   who prefer reduced motion. */
+:root {
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-in: cubic-bezier(.5, 0, .75, 0);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --dur-tap: 120ms;
+  --dur-quick: 200ms;
+  --dur-enter: 340ms;
+  --dur-exit: 200ms;
+  --dur-slow: 640ms;
+}
+
+/* ---------- Page transitions between storefront pages (where supported) ---------- */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: page-out var(--dur-exit) var(--ease-in) both; }
+::view-transition-new(root) { animation: page-in var(--dur-enter) var(--ease-out) both; }
+.brand { view-transition-name: brand; }
+::view-transition-group(brand) { animation-duration: var(--dur-enter); animation-timing-function: var(--ease-out); }
+@keyframes page-out { to { opacity: 0; transform: translateY(-10px); } }
+@keyframes page-in { from { opacity: 0; transform: translateY(14px); } }
+
+/* ---------- Dialogs: animated entry and exit ---------- */
+.store-dialog, .portal-cart, .menu-editor-dialog {
+  transition:
+    opacity var(--dur-exit) var(--ease-in),
+    transform var(--dur-exit) var(--ease-in),
+    overlay var(--dur-exit) allow-discrete,
+    display var(--dur-exit) allow-discrete;
+}
+.store-dialog[open], .portal-cart[open], .menu-editor-dialog[open] {
+  animation: none;
+  opacity: 1; transform: none;
+  transition-duration: var(--dur-enter); transition-timing-function: var(--ease-out);
+}
+.store-dialog:not([open]), .menu-editor-dialog:not([open]) { opacity: 0; transform: translateY(18px) scale(.97); }
+.portal-cart:not([open]) { opacity: 1; transform: translateX(100%); }
+@starting-style {
+  .store-dialog[open], .menu-editor-dialog[open] { opacity: 0; transform: translateY(18px) scale(.97); }
+  .portal-cart[open] { transform: translateX(100%); }
+}
+.store-dialog::backdrop, .portal-cart::backdrop, .menu-editor-dialog::backdrop {
+  animation: none;
+  transition: opacity var(--dur-exit) var(--ease-in), overlay var(--dur-exit) allow-discrete, display var(--dur-exit) allow-discrete;
+  opacity: 0;
+}
+.store-dialog[open]::backdrop, .portal-cart[open]::backdrop, .menu-editor-dialog[open]::backdrop { opacity: 1; transition-duration: var(--dur-enter); }
+@starting-style {
+  .store-dialog[open]::backdrop, .portal-cart[open]::backdrop, .menu-editor-dialog[open]::backdrop { opacity: 0; }
+}
+@media (max-width: 720px) {
+  /* Bottom sheets rise from the edge on phones. */
+  .portal .public-choice[open], .portal .public-basket[open] { animation: none; }
+  .portal .public-choice:not([open]), .portal .public-basket:not([open]) { transform: translateY(100%); opacity: 1; }
+  @starting-style { .portal .public-choice[open], .portal .public-basket[open] { transform: translateY(100%); opacity: 1; } }
+}
+
+/* ---------- Tap and hover feedback ---------- */
+button, .button, .hero-cta, a.button { transition: transform var(--dur-tap) var(--ease-out), background-color var(--dur-quick) ease, color var(--dur-quick) ease, box-shadow var(--dur-quick) ease, filter var(--dur-quick) ease; }
+button:active:not(:disabled), .button:active, .hero-cta:active { transform: scale(.96); }
+.option-chip { transition: background-color var(--dur-quick) ease, border-color var(--dur-quick) ease, color var(--dur-quick) ease, transform var(--dur-tap) var(--ease-out); }
+.option-chip.is-active::after { animation: check-pop 280ms var(--ease-spring); }
+@keyframes check-pop { from { transform: scale(.4); } }
+.portal .chips button, .counter-tabs button, .dash-presets button, .org-kinds button, .currency-switch button {
+  transition: background-color var(--dur-quick) ease, color var(--dur-quick) ease, box-shadow var(--dur-quick) ease, transform var(--dur-tap) var(--ease-out);
+}
+
+/* ---------- Storefront header compacts on scroll ---------- */
+.portal .storefront-header .masthead { transition: min-height var(--dur-enter) var(--ease-out); }
+.portal .storefront-header .brand img { transition: transform var(--dur-enter) var(--ease-out); transform-origin: left center; }
+.portal .storefront-header.is-scrolled .masthead { min-height: 64px; }
+.portal .storefront-header.is-scrolled .brand img { transform: scale(.72); }
+.portal .storefront-header.is-scrolled { box-shadow: 0 10px 30px -18px #000c; }
+
+/* ---------- Basket feedback ---------- */
+.fly-to-cart { position: fixed; z-index: 1000; pointer-events: none; border-radius: 50%; object-fit: cover; box-shadow: 0 12px 28px -8px #0009; }
+.is-bumped { animation: cart-bump 460ms var(--ease-spring); }
+@keyframes cart-bump { 30% { transform: scale(1.12); } 60% { transform: scale(.97); } }
+.floating-basket-count { animation: count-pop 360ms var(--ease-spring); }
+@keyframes count-pop { from { transform: scale(.5); } }
+
+/* ---------- Carta: staggered products on each category and loading skeletons ---------- */
+.portal .storefront-carta .catalog-sections .product.menu-revealed:nth-child(2) { animation-delay: 50ms; }
+.portal .storefront-carta .catalog-sections .product.menu-revealed:nth-child(3) { animation-delay: 100ms; }
+.portal .storefront-carta .catalog-sections .product.menu-revealed:nth-child(4) { animation-delay: 150ms; }
+.portal .storefront-carta .catalog-sections .product.menu-revealed:nth-child(5) { animation-delay: 200ms; }
+.portal .storefront-carta .catalog-sections .product.menu-revealed:nth-child(n+6) { animation-delay: 240ms; }
+.portal .storefront-carta .catalog-section > h3 { animation: page-in var(--dur-enter) var(--ease-out) both; }
+.skeleton-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 345px), 1fr)); gap: .7rem; }
+.skeleton-card { display: grid; grid-template-columns: 30% 1fr; gap: .9rem; height: 9.5rem; padding: .7rem; border-radius: 13px; background: #fffdf5; }
+.skeleton-card span { border-radius: 9px; background: linear-gradient(90deg, #efe6d2 0%, #f8f1e2 45%, #efe6d2 90%); background-size: 220% 100%; animation: shimmer 1.3s linear infinite; }
+.skeleton-card div { display: grid; align-content: start; gap: .55rem; }
+.skeleton-card div span { height: 1rem; }
+.skeleton-card div span:first-child { width: 70%; height: 1.4rem; }
+.skeleton-card div span:last-child { width: 40%; margin-top: auto; }
+@keyframes shimmer { to { background-position: -220% 0; } }
+
+/* ---------- Product cards lift on hover ---------- */
+@media (hover: hover) and (pointer: fine) {
+  .portal .storefront-carta .catalog-sections .product { transition: transform var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) ease, background-color .2s ease; }
+  .portal .storefront-carta .catalog-sections .product:not(.is-sold-out):hover { transform: translateY(-3px); box-shadow: 0 16px 30px -18px #3938255e; }
+  .portal .storefront-carta .catalog-sections .product > img { transition: transform var(--dur-slow) var(--ease-out); }
+  .portal .storefront-carta .catalog-sections .product:not(.is-sold-out):hover > img { transform: scale(1.06); }
+  .portal .storefront-carta .catalog-sections .product { overflow: hidden; }
+}
+
+/* ---------- Scroll-linked depth on the showcases (where supported) ---------- */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .dish-show .dish-frame-photo img { animation: frame-depth linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; transition: none; transform: none; }
+    .dish-show .dish-frame::before { animation: frame-tilt linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+    .signature-plate img { animation: plate-spin linear both; animation-timeline: view(); animation-range: entry 0% exit 100%; }
+  }
+}
+@keyframes frame-depth { from { transform: scale(1.18) translateY(-4%); } to { transform: scale(1.04) translateY(4%); } }
+@keyframes frame-tilt { from { rotate: 6deg; } to { rotate: -1deg; } }
+@keyframes plate-spin { from { transform: scale(1.12) rotate(-14deg); } to { transform: scale(1.12) rotate(14deg); } }
+
+/* Decorative loops settle after a few cycles instead of running forever. */
+.dish-stickers li { animation-iteration-count: 1, 3; }
+.dish-show .dish-stickers li { animation-iteration-count: 3; }
+
+/* ---------- Order tracking ---------- */
+.tracking-status { animation: page-in var(--dur-enter) var(--ease-out) both; }
+.tracking-timeline li[aria-current=step] { position: relative; }
+.tracking-timeline li[aria-current=step]::after {
+  content: ''; position: absolute; left: 0; top: .2rem; width: .9rem; height: .9rem; border-radius: 50%;
+  box-shadow: 0 0 0 0 #e1502a88; animation: step-ring 1.8s var(--ease-out) 3;
+}
+@keyframes step-ring { 70% { box-shadow: 0 0 0 12px #e1502a00; } 100% { box-shadow: 0 0 0 0 #e1502a00; } }
+
+/* ---------- Staff panel ---------- */
+.staff-workspace > * { animation: page-in var(--dur-enter) var(--ease-out) both; }
+.counter-order, .org-item, .dash-card, .dash-kpi { animation: card-in var(--dur-enter) var(--ease-out) both; }
+.dash-kpi:nth-child(2), .dash-card:nth-child(2) { animation-delay: 50ms; }
+.dash-kpi:nth-child(3), .dash-card:nth-child(3) { animation-delay: 100ms; }
+.dash-kpi:nth-child(4) { animation-delay: 150ms; }
+.counter-lane.tone-alert .counter-order { animation: card-in var(--dur-enter) var(--ease-out) both, alert-glow 1.2s ease-out 1; }
+.dash-bar { transform-origin: bottom; animation: bar-grow var(--dur-slow) var(--ease-out) both; }
+.dash-bars-track span { transform-origin: left; animation: bar-grow-x var(--dur-slow) var(--ease-out) both; }
+.reminder-banner, .notice { animation: card-in var(--dur-enter) var(--ease-out) both; }
+@keyframes card-in { from { opacity: 0; transform: translateY(10px) scale(.985); } }
+@keyframes alert-glow { from { box-shadow: 0 0 0 3px #e1502a; } }
+@keyframes bar-grow { from { transform: scaleY(0); } }
+@keyframes bar-grow-x { from { transform: scaleX(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root), ::view-transition-group(brand) { animation: none; }
+  *, *::before, *::after, *::backdrop {
+    animation-duration: 1ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important; scroll-behavior: auto !important;
+  }
+}

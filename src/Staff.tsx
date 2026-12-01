@@ -1,4 +1,5 @@
 import {lazy,Suspense,useEffect,useState,type FormEvent,type MouseEvent,type ReactNode} from 'react';
+import {flushSync} from 'react-dom';
 import {type Session} from '@supabase/supabase-js';
 import {useCatalog,useOnline,type Catalog} from './data';
 import {db, type Business, type Role} from './model';
@@ -129,9 +130,10 @@ export default function Staff() {
     event?.preventDefault();
     const next = staffRoutes[route].path;
     if (next === path) return;
-    history.pushState(null,'',next);
-    setPath(next);
-    window.scrollTo({top:0,behavior:'instant'});
+    const go = () => {history.pushState(null,'',next);setPath(next);window.scrollTo({top:0,behavior:'instant'});};
+    // Cross-fade between sections where the browser supports view transitions.
+    if ('startViewTransition' in document && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(() => flushSync(go));
+    else go();
   }
 
   if (recovery) return <AccessFrame business={catalog.business}>

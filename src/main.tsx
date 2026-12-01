@@ -7,6 +7,7 @@ import '@fontsource/barlow-condensed/latin-800.css';
 import '@fontsource-variable/dm-sans/wght.css';
 import './style.css';
 import './portal.css';
+import './motion.css';
 
 const Staff = lazy(() => import('./Staff'));
 

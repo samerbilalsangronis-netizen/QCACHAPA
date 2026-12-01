@@ -3,6 +3,7 @@ import {money,type Product} from '../model';
 import {configuredPrice,groupRule,missingGroup,selectedOptions,type OptionGroup,type ProductOption} from '../productOptions';
 import {menuPhoto} from './featuredMenu';
 import QuantityControl from './QuantityControl';
+import {flyToCart} from './flyToCart';
 
 export type Choice = {quantity:number;notes:string;option_ids:string[]};
 
@@ -38,11 +39,15 @@ export default function ProductChoice({product,initial,publicChoice=false,format
       return;
     }
     onSave({quantity,notes,option_ids:ids});
+    if (publicChoice && !initial) flyToCart(dialog.current?.querySelector('.choice-photo') ?? dialog.current?.querySelector('form') ?? null,photo || null);
     dialog.current?.close();
   }
 
   return <dialog ref={dialog} className={publicChoice ? 'store-dialog product-choice public-choice' : 'store-dialog product-choice'}
-    aria-labelledby="choice-title" onClose={onClose} onClick={event=>{if(event.target===event.currentTarget) dialog.current?.close();}}>
+    aria-labelledby="choice-title" onClose={() => {
+      // Keep the sheet mounted while its exit transition plays.
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) onClose(); else window.setTimeout(onClose,220);
+    }} onClick={event=>{if(event.target===event.currentTarget) dialog.current?.close();}}>
     <form onSubmit={submit}>
       {publicChoice && close}
       <div className="choice-content">

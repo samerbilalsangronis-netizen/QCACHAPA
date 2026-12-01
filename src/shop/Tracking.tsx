@@ -76,7 +76,7 @@ export default function Tracking() {
         <div className="tracking-details">
           <section className="tracking-card">
             <div className="row tracking-card-heading"><h2>Estado</h2>{!error && order.status!=='cancelled' && order.status!=='delivered' && <span className="tracking-live">Actualización automática</span>}</div>
-            <p className="tracking-status" aria-live="polite">{statusTitle[order.status] ?? labels[order.status]}</p>
+            <p className="tracking-status" aria-live="polite" key={order.status}>{statusTitle[order.status] ?? labels[order.status]}</p>
             {order.scheduled_at ? <p>Programado para {dateAndTime(order.scheduled_at,business.timezone)}</p>
               : ['received','confirmed','preparing'].includes(order.status) && <p>Preparación estimada · {order.prep_minutes} min</p>}
             <ol className="tracking-timeline">

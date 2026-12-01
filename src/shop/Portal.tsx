@@ -1,4 +1,4 @@
-import {useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {Store,type StoreActions} from '../Store';
 import Brand from '../Brand';
 import {useCatalog} from '../data';
@@ -15,13 +15,20 @@ export default function Portal() {
   const store = useRef<StoreActions>(null);
   const [visitor,setVisitor] = useState<VisitorSection|null>(null);
   const reveal = useReveal();
+  const [scrolled,setScrolled] = useState(false);
+  useEffect(() => {
+    const update = () => setScrolled(scrollY > 40);
+    update();
+    addEventListener('scroll',update,{passive:true});
+    return () => removeEventListener('scroll',update);
+  },[]);
   const cachapas = categories.find(category => category.name.trim().toLocaleLowerCase('es').startsWith('cachapa'));
   const showCachapas = () => {if (cachapas) store.current?.browseCategory(cachapas.id);};
   const showLocation = () => setVisitor('location');
 
   return <div className="portal" ref={reveal}>
     <a className="portal-skip" href="#menu">Saltar al menú</a>
-    <header className="portal-header storefront-header">
+    <header className={'portal-header storefront-header'+(scrolled ? ' is-scrolled' : '')}>
       <div className="shell masthead">
         <Brand business={business}/>
         <nav aria-label="Navegación principal">
