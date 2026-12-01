@@ -7,7 +7,7 @@ const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const db = url && key ? createClient(url, key) : null;
 
 export const money = (value: number) => new Intl.NumberFormat('es-VE', {
-  style: 'currency', currency: 'USD',
+  style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol',
 }).format(value);
 export const labels: Record<string, string> = {
   received:'Recibido', confirmed:'Confirmado', preparing:'En preparación', ready:'Listo',

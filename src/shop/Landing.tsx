@@ -1,0 +1,199 @@
+import {useEffect,useRef,useState,type CSSProperties,type ReactNode} from 'react';
+import {money,type Business,type Category,type Product} from '../model';
+import {bolivares} from './checkoutModel';
+import {menuPhoto} from './featuredMenu';
+
+type Order = (product:Product)=>void;
+
+// Reveal sections as they enter the viewport. Content stays visible without
+// JavaScript and for visitors who prefer reduced motion (see landing.css).
+export function useReveal() {
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = root.current;
+    if (!element || !('IntersectionObserver' in window)) return;
+    element.classList.add('reveal-ready');
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add('is-revealed');
+        observer.unobserve(entry.target);
+      }
+    },{threshold:.14,rootMargin:'0px 0px -6% 0px'});
+    element.querySelectorAll('[data-reveal]').forEach(item => observer.observe(item));
+    return () => observer.disconnect();
+  });
+  return root;
+}
+
+function normalize(text:string) {
+  return text.trim().normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('es');
+}
+
+export function Hero({business,ordering,onMenu,onLocation}:{
+  business:Business; ordering:boolean; onMenu:()=>void; onLocation:()=>void;
+}) {
+  const settings = business.checkout;
+  const fee = Number(settings?.delivery_fee);
+  const delivery = settings?.delivery_enabled && fee > 0 ? money(fee) : null;
+  const rate = settings?.ves_rate ? Number(settings.ves_rate) : null;
+  const facts:[string,string,ReactNode][] = [
+    ['Recién hecha','Del budare a tu pedido',<path key="f" d="M12 3c1 3 4 4.5 4 8a4 4 0 0 1-8 0c0-2 1-3 1-5 1 1 2 1.5 3-3Z"/>],
+    [delivery ? 'Delivery '+delivery : 'Retiro en el local',delivery ? 'O retíralo en el local' : business.address ?? 'Te esperamos',
+      <path key="d" d="M5 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0Zm10 0a2 2 0 1 0 4 0 2 2 0 0 0-4 0ZM7 17h8M3 7h9v8M12 10h4l3 4v3"/>],
+    ['Dólares o bolívares',rate ? 'Tasa del día · '+bolivares(rate) : 'Efectivo, punto y pago móvil',
+      <path key="p" d="M3 7h18v10H3zM7 12h.01M17 12h.01M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/>],
+  ];
+  return <section className="hero" aria-labelledby="hero-title">
+    <div className="hero-photo" aria-hidden="true">
+      <picture>
+        <source media="(min-width: 861px)" srcSet="/portada/cachapa.webp"/>
+        <img src="/portada/cachapa-movil.webp" alt="" fetchPriority="high"/>
+      </picture>
+      <span className="steam"><i/><i/><i/></span>
+    </div>
+    <div className="shell hero-layout">
+      <div className="hero-copy">
+        <p className={'hero-status'+(ordering ? ' is-open' : '')}>
+          <span aria-hidden="true"/>{ordering ? 'Recibiendo pedidos ahora' : 'Pedidos en línea cerrados'}
+          {business.hours && <small>{business.hours}</small>}
+        </p>
+        <h1 id="hero-title">
+          <span className="hero-line">La cachapa</span>
+          <span className="hero-line">que te</span>
+          <span className="hero-line hero-accent">derrite</span>
+        </h1>
+        <p className="hero-lead">Maíz tierno dorado al budare, queso de mano que se estira y todo el sabor de Venezuela en cada mordisco.</p>
+        <div className="hero-actions">
+          <a className="hero-cta" href="#menu" onClick={onMenu}>
+            {ordering ? 'Pedir ahora' : 'Ver la carta'}
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <button type="button" className="hero-ghost" aria-haspopup="dialog" onClick={onLocation}>Cómo llegar</button>
+        </div>
+      </div>
+      <ul className="hero-stickers" aria-hidden="true">
+        <li>¡Queso de mano!</li>
+        <li>Maíz tierno</li>
+        <li>Recién hecha</li>
+      </ul>
+    </div>
+    <ul className="shell hero-facts" aria-label="Datos del servicio">
+      {facts.map(([title,detail,icon]) => <li key={title}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{icon}</svg>
+        <span><strong>{title}</strong><small>{detail}</small></span>
+      </li>)}
+    </ul>
+  </section>;
+}
+
+const ribbon = ['Cachapas','Arepas de maíz','Patacones','Tequeños','Q’ Hamburguesa','Perros calientes','Merengadas'];
+
+export function Ribbons() {
+  const words = (key:string) => [...ribbon,...ribbon].map((word,index) => <span key={key+index}>{word}<i aria-hidden="true">✺</i></span>);
+  return <div className="ribbons" aria-hidden="true">
+    <div className="ribbon ribbon-back"><div>{words('b')}</div></div>
+    <div className="ribbon ribbon-front"><div>{words('f')}</div></div>
+  </div>;
+}
+
+export function Signature({products,categories,ordering,onOrder}:{
+  products:readonly Product[]; categories:readonly Category[]; ordering:boolean; onOrder:Order;
+}) {
+  const authorIds = new Set(categories.filter(category => normalize(category.name).includes('de autor')).map(category => category.id));
+  const cachapaIds = new Set(categories.filter(category => normalize(category.name).startsWith('cachapa')).map(category => category.id));
+  const available = products.filter(product => product.available && product.price > 0);
+  const picks = [...available.filter(product => authorIds.has(product.category_id)),
+    ...available.filter(product => cachapaIds.has(product.category_id) && !authorIds.has(product.category_id))].slice(0,6);
+  if (!picks.length) return null;
+  return <section className="signature" aria-labelledby="signature-title">
+    <div className="shell">
+      <header className="landing-head" data-reveal="">
+        <p className="landing-kicker">Las consentidas de la casa</p>
+        <h2 id="signature-title">Cachapas <em>de autor</em></h2>
+        <p>Recetas propias que no vas a encontrar en otro lado. Elige la tuya y personalízala a tu gusto.</p>
+      </header>
+      <ul className="signature-list">
+        {picks.map((product,index) => {
+          const photo = menuPhoto(product);
+          return <li key={product.id} data-reveal="" style={{'--delay':index*70+'ms'} as CSSProperties}>
+            <article className="signature-card">
+              <div className="signature-plate">{photo && <img src={photo} alt="" loading="lazy" width={411} height={405}/>}</div>
+              <h3>{product.name}</h3>
+              <p>{product.description}</p>
+              <footer>
+                <strong>{money(product.price)}</strong>
+                {ordering ? <button type="button" onClick={() => onOrder(product)} aria-label={'Agregar '+product.name}>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                </button> : <a href="#menu" aria-label={'Ver '+product.name+' en la carta'}>Ver</a>}
+              </footer>
+            </article>
+          </li>;
+        })}
+      </ul>
+    </div>
+  </section>;
+}
+
+export function Budare() {
+  const points = [
+    ['01','Hecha al momento','Cada cachapa se dora en el budare cuando haces tu pedido.'],
+    ['02','Quesos de verdad','Queso de mano, guayanés y queso frito: los quesos venezolanos de siempre.'],
+    ['03','Como tú quieras','Delivery, retiro o en tu mesa. Paga en dólares, bolívares o pago móvil.'],
+  ];
+  return <section className="budare" aria-labelledby="budare-title">
+    <div className="shell budare-layout">
+      <figure className="budare-photo" data-reveal="">
+        <img src="/cocina-personal.webp" alt="Una cachapa dorándose en el budare de nuestra cocina" loading="lazy"/>
+        <figcaption>Así se hace</figcaption>
+      </figure>
+      <div className="budare-copy">
+        <header className="landing-head" data-reveal="">
+          <p className="landing-kicker">¿Por qué Q’Cachapas?</p>
+          <h2 id="budare-title">Del budare <em>a tu mesa</em></h2>
+        </header>
+        <ol>
+          {points.map(([number,title,text],index) => <li key={number} data-reveal="" style={{'--delay':index*90+'ms'} as CSSProperties}>
+            <span aria-hidden="true">{number}</span><div><h3>{title}</h3><p>{text}</p></div>
+          </li>)}
+        </ol>
+      </div>
+    </div>
+  </section>;
+}
+
+export function Closing({business,ordering,onMenu,onLocation}:{business:Business; ordering:boolean; onMenu:()=>void; onLocation:()=>void}) {
+  const whatsapp = business.whatsapp?.replace(/\D/g,'');
+  return <section className="closing" aria-labelledby="closing-title">
+    <div className="shell closing-layout" data-reveal="">
+      <div>
+        <h2 id="closing-title">¿Antojo de <em>cachapa</em>?</h2>
+        <p>{ordering ? 'Pídela ahora y te avisamos cuando esté lista.' : 'Revisa la carta y visítanos en el local.'}</p>
+      </div>
+      <div className="closing-actions">
+        <a className="hero-cta" href="#menu" onClick={onMenu}>{ordering ? 'Hacer mi pedido' : 'Ver la carta'}</a>
+        {whatsapp && <a className="closing-whatsapp" href={'https://wa.me/'+whatsapp} target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a>}
+      </div>
+      {(business.address || business.hours) && <dl className="closing-info">
+        {business.address && <div><dt>Dónde</dt><dd><button type="button" aria-haspopup="dialog" onClick={onLocation}>{business.address}</button></dd></div>}
+        {business.hours && <div><dt>Horario</dt><dd>{business.hours}</dd></div>}
+      </dl>}
+    </div>
+  </section>;
+}
+
+export function WhatsAppButton({business}:{business:Business}) {
+  const whatsapp = business.whatsapp?.replace(/\D/g,'');
+  const [shown,setShown] = useState(false);
+  useEffect(() => {
+    // Appear once the hero (and its own call to action) has scrolled away.
+    const update = () => setShown(scrollY > innerHeight * .6);
+    update();
+    addEventListener('scroll',update,{passive:true});
+    return () => removeEventListener('scroll',update);
+  },[]);
+  if (!whatsapp || !shown) return null;
+  return <a className="whatsapp-float" href={'https://wa.me/'+whatsapp} target="_blank" rel="noopener noreferrer" aria-label="Escríbenos por WhatsApp">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3Z"/></svg>
+  </a>;
+}

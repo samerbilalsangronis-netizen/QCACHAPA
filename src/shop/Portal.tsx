@@ -2,28 +2,31 @@ import {useRef,useState} from 'react';
 import {Store,type StoreActions} from '../Store';
 import Brand from '../Brand';
 import {useCatalog} from '../data';
-import FeaturedDishes from './FeaturedDishes';
+import {Budare,Closing,Hero,Ribbons,Signature,WhatsAppButton,useReveal} from './Landing';
 import VisitorDialogs,{type VisitorSection} from './VisitorDialogs';
-import './featured-dishes.css';
+import './landing.css';
 import './carta.css';
 
 export default function Portal() {
   const catalog = useCatalog(true);
-  const {business} = catalog;
-  const whatsapp = business.whatsapp?.replace(/\D/g,'');
-  const hasContact = Boolean(business.address || business.hours || whatsapp);
+  const {business,categories,products} = catalog;
+  const ordering = business.accepting_orders && !catalog.loading && !catalog.error;
   const cartDialog = useRef<HTMLDialogElement>(null);
   const store = useRef<StoreActions>(null);
   const [visitor,setVisitor] = useState<VisitorSection|null>(null);
+  const reveal = useReveal();
+  const cachapas = categories.find(category => category.name.trim().toLocaleLowerCase('es').startsWith('cachapa'));
+  const showCachapas = () => {if (cachapas) store.current?.browseCategory(cachapas.id);};
+  const showLocation = () => setVisitor('location');
 
-  return <div className="portal">
+  return <div className="portal" ref={reveal}>
     <a className="portal-skip" href="#menu">Saltar al menú</a>
     <header className="portal-header storefront-header">
       <div className="shell masthead">
         <Brand business={business}/>
         <nav aria-label="Navegación principal">
           <a href="#menu">Menú</a>
-          <button type="button" aria-haspopup="dialog" onClick={() => setVisitor('location')}>Ubicación</button>
+          <button type="button" aria-haspopup="dialog" onClick={showLocation}>Ubicación</button>
           <button type="button" className="storefront-reserve" aria-haspopup="dialog" onClick={() => setVisitor('reserve')}>Reserva</button>
         </nav>
         <button type="button" className="portal-cart-link" aria-haspopup="dialog" onClick={() => cartDialog.current?.showModal()}>
@@ -35,29 +38,21 @@ export default function Portal() {
       </div>
     </header>
     <main>
-      <FeaturedDishes products={catalog.products} background={business.hero_url}
-        ordering={business.accepting_orders && !catalog.loading && !catalog.error}
-        onOrder={product => store.current?.orderFeatured(product)}
-        onBrowse={(category,categoryId) => store.current?.browseCategory(categoryId ?? catalog.categories.find(item =>
-          item.name.trim().toLocaleLowerCase('es') === category.toLocaleLowerCase('es'))?.id ?? '')}/>
-      <div className="portal-order-status">
-        <div className="shell">
-          <p><span className={business.accepting_orders ? 'open' : ''} aria-hidden="true"/>{business.accepting_orders ? 'Pedidos en línea abiertos' : 'Pedidos en línea cerrados'}</p>
-          {business.hours && <p>{business.hours}</p>}
-        </div>
-      </div>
+      <Hero business={business} ordering={ordering} onMenu={showCachapas} onLocation={showLocation}/>
+      <Ribbons/>
+      <Signature products={products} categories={categories} ordering={ordering} onOrder={product => store.current?.orderFeatured(product)}/>
+      <Budare/>
       <Store catalog={catalog} cartDialog={cartDialog} actionsRef={store}/>
+      <Closing business={business} ordering={ordering} onMenu={showCachapas} onLocation={showLocation}/>
     </main>
     <footer id="contacto" className="footer">
       <div className="shell portal-footer">
         <Brand business={business}/>
-        {hasContact && <div className="portal-contact">
-          {business.address && <p>{business.address}</p>}
-          {whatsapp && <a href={'https://wa.me/'+whatsapp}>WhatsApp</a>}
-        </div>}
+        <p>{business.slogan}</p>
         <a href="/personal/">Acceso del personal</a>
       </div>
     </footer>
+    <WhatsAppButton business={business}/>
     {visitor && <VisitorDialogs key={visitor} section={visitor} business={business} onClose={() => setVisitor(null)}/>}
   </div>;
 }
