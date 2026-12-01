@@ -6,6 +6,7 @@ import {staffRoutes,type AdminView} from './staffRoutes';
 import ImagePicker from './ImagePicker';
 import {saveCatalogImages} from './catalogImages';
 import {validDeliveryFee,type CheckoutSettings} from './shop/checkoutModel';
+import {configured,weekdays,type OpeningHours} from './shop/hours';
 
 const client = () => db!;
 const entryTypes = ['note','task','event','incident'];
@@ -112,8 +113,13 @@ function Settings({catalog}:{catalog:Catalog}) {
         binance_instructions:String(data.get('binance_instructions') ?? '').trim(),
       };
     }
+    const openingHours = business.opening_hours === undefined ? undefined : readHours(data);
+    if (openingHours === null) {
+      setValidation({field:'opening_hours',message:'La hora de apertura y la de cierre de un día no pueden ser iguales.'});
+      return;
+    }
     void save(() => saveCatalogImages(client(), data, ['logo_url','hero_url'], images =>
-      client().from('business').update({...payload,...images,...(checkout && {checkout}),hours:data.get('hours') || null,
+      client().from('business').update({...payload,...images,...(checkout && {checkout}),...(openingHours && {opening_hours:openingHours}),hours:data.get('hours') || null,
         accepting_orders:data.get('accepting_orders') === 'on'}).eq('id',true).select('id').single()));
   }}>
     <fieldset disabled={busy}>
@@ -129,7 +135,9 @@ function Settings({catalog}:{catalog:Catalog}) {
       </section>
       <section className="business-setting-group" aria-labelledby="business-hours-title">
         <h2 id="business-hours-title">Pedidos y horario</h2>
-        <label>Horario visible en la tienda<input name="hours" defaultValue={business.hours ?? ''}/></label>
+        {business.opening_hours !== undefined && <HoursEditor initial={business.opening_hours}/>}
+        {validation?.field === 'opening_hours' && <p className="notice" role="alert">{validation.message}</p>}
+        <label>Texto de horario (opcional)<input name="hours" defaultValue={business.hours ?? ''} placeholder="Se genera con el horario semanal si lo dejas vacío"/></label>
         <label className="check"><input name="accepting_orders" type="checkbox" defaultChecked={business.accepting_orders}/> Aceptar pedidos en línea</label>
         {business.checkout && <label className="check"><input name="schedule_enabled" type="checkbox" defaultChecked={business.checkout.schedule_enabled}/> Aceptar pedidos programados</label>}
       </section>
@@ -161,6 +169,36 @@ function Settings({catalog}:{catalog:Catalog}) {
     </fieldset>
     {message && <p className="notice" role="status">{message}</p>}
   </form>;
+}
+
+// Returns the weekly hours from the form, or null when a day opens and closes at the same time.
+function readHours(data:FormData):OpeningHours|null {
+  const hours:OpeningHours = weekdays.map((_,dow) => data.get('day_'+dow) === 'on'
+    ? {open:String(data.get('open_'+dow) || ''),close:String(data.get('close_'+dow) || '')} : null);
+  if (hours.some(day => day && (!day.open || !day.close || day.open === day.close))) return null;
+  return hours;
+}
+
+function HoursEditor({initial}:{initial:OpeningHours}) {
+  const [days,setDays] = useState<OpeningHours>(() => configured(initial) ? initial : weekdays.map(() => ({open:'07:00',close:'22:00'})));
+  const order = [1,2,3,4,5,6,0];
+  const update = (dow:number,day:OpeningHours[number]) => setDays(days.map((item,index) => index === dow ? day : item));
+  return <fieldset className="hours-editor">
+    <legend>Horario semanal</legend>
+    <p className="muted">La tienda muestra «Abierto» o «Cerrado» según este horario. Si cierras después de medianoche, pon la hora de cierre del día siguiente (por ejemplo, de 18:00 a 02:00).{!configured(initial) && ' Todavía no está guardado: hasta entonces la tienda acepta pedidos a cualquier hora.'}</p>
+    {order.map(dow => {
+      const day = days[dow];
+      return <div className="hours-row" key={dow}>
+        <label className="check"><input type="checkbox" name={'day_'+dow} checked={Boolean(day)}
+          onChange={event => update(dow,event.target.checked ? {open:'07:00',close:'22:00'} : null)}/> {weekdays[dow]}</label>
+        {day ? <>
+          <label>Abre<input type="time" name={'open_'+dow} required value={day.open} onChange={event => update(dow,{...day,open:event.target.value})}/></label>
+          <label>Cierra<input type="time" name={'close_'+dow} required value={day.close} onChange={event => update(dow,{...day,close:event.target.value})}/></label>
+        </> : <span className="muted">Cerrado</span>}
+      </div>;
+    })}
+    <button type="button" className="secondary" onClick={() => setDays(days.map(() => days[1] ?? days.find(Boolean) ?? null))}>Copiar el horario del lunes a todos los días</button>
+  </fieldset>;
 }
 
 function Organizer({user,timezone}:{user:string;timezone:string}) {

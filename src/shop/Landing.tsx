@@ -2,6 +2,8 @@ import {useEffect,useRef,useState,type CSSProperties,type ReactNode} from 'react
 import {money,type Business,type Category,type Product} from '../model';
 import {bolivares} from './checkoutModel';
 import {menuPhoto} from './featuredMenu';
+import {hoursStatus,hoursText} from './hours';
+import {useNow} from '../data';
 
 type Order = (product:Product)=>void;
 
@@ -79,6 +81,9 @@ export function Hero({business,ordering,onMenu,onLocation}:{
   const fee = Number(settings?.delivery_fee);
   const delivery = settings?.delivery_enabled && fee > 0 ? money(fee) : null;
   const rate = settings?.ves_rate ? Number(settings.ves_rate) : null;
+  const now = useNow();
+  const status = hoursStatus(now,business.opening_hours,business.timezone);
+  const open = status?.open ?? true;
   const facts:[string,string,ReactNode][] = [
     ['Recién hecha','Del budare a tu pedido',<path key="f" d="M12 3c1 3 4 4.5 4 8a4 4 0 0 1-8 0c0-2 1-3 1-5 1 1 2 1.5 3-3Z"/>],
     [delivery ? 'Delivery '+delivery : 'Retiro en el local',delivery ? 'O retíralo en el local' : business.address ?? 'Te esperamos',
@@ -89,15 +94,15 @@ export function Hero({business,ordering,onMenu,onLocation}:{
   return <section className="hero" aria-labelledby="hero-title">
     <div className="shell hero-layout">
       <div className="hero-copy">
-        <p className={'hero-status'+(ordering ? ' is-open' : '')}>
-          <span aria-hidden="true"/>{ordering ? 'Recibiendo pedidos ahora' : 'Pedidos en línea cerrados'}
-          {business.hours && <small>{business.hours}</small>}
+        <p className={'hero-status'+(ordering && open ? ' is-open' : '')}>
+          <span aria-hidden="true"/>{!ordering ? 'Pedidos en línea cerrados' : open ? 'Abierto · recibiendo pedidos' : 'Cerrado ahora'}
+          {(status?.text ?? business.hours) && <small>{status?.text ?? business.hours}</small>}
         </p>
         <Headline as="h1" id="hero-title" lines={['La cachapa','que te']} accent="derrite"/>
         <p className="hero-lead">Maíz tierno dorado al budare, queso de mano que se estira y todo el sabor de Venezuela en cada mordisco.</p>
         <div className="hero-actions">
           <a className="hero-cta" href="#menu" onClick={onMenu}>
-            {ordering ? 'Pedir ahora' : 'Ver la carta'}
+            {ordering && open ? 'Pedir ahora' : ordering && settings?.schedule_enabled ? 'Programar pedido' : 'Ver la carta'}
             <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
           <button type="button" className="hero-ghost" aria-haspopup="dialog" onClick={onLocation}>Cómo llegar</button>
@@ -221,6 +226,7 @@ export function Budare() {
 }
 
 export function Closing({business,ordering,onMenu,onLocation}:{business:Business; ordering:boolean; onMenu:()=>void; onLocation:()=>void}) {
+  const hours = hoursText(business);
   const whatsapp = business.whatsapp?.replace(/\D/g,'');
   return <section className="closing" aria-labelledby="closing-title">
     <div className="shell closing-layout" data-reveal="">
@@ -232,9 +238,9 @@ export function Closing({business,ordering,onMenu,onLocation}:{business:Business
         <a className="hero-cta" href="#menu" onClick={onMenu}>{ordering ? 'Hacer mi pedido' : 'Ver la carta'}</a>
         {whatsapp && <a className="closing-whatsapp" href={'https://wa.me/'+whatsapp} target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a>}
       </div>
-      {(business.address || business.hours) && <dl className="closing-info">
+      {(business.address || hours) && <dl className="closing-info">
         {business.address && <div><dt>Dónde</dt><dd><button type="button" aria-haspopup="dialog" onClick={onLocation}>{business.address}</button></dd></div>}
-        {business.hours && <div><dt>Horario</dt><dd>{business.hours}</dd></div>}
+        {hours && <div><dt>Horario</dt><dd>{hours}</dd></div>}
       </dl>}
     </div>
   </section>;

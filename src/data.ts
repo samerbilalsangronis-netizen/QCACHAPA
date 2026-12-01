@@ -64,3 +64,13 @@ export function useOnline() {
   },[]);
   return online;
 }
+
+// Current time, refreshed every minute, for opening-hours displays.
+export function useNow() {
+  const [now,setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()),30000);
+    return () => window.clearInterval(timer);
+  },[]);
+  return now;
+}

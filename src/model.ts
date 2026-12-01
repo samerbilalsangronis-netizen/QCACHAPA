@@ -1,5 +1,6 @@
 import type {OptionGroup,ProductOption} from './productOptions';
 import type {CheckoutSettings,SavedCheckoutDetails} from './shop/checkoutModel';
+import type {OpeningHours} from './shop/hours';
 import {createClient} from '@supabase/supabase-js';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -19,7 +20,7 @@ export const labels: Record<string, string> = {
 
 export type Product = {id:string; category_id:string; name:string; description:string; image_url:string|null; price:number; available:boolean; prep_minutes:number; options?:ProductOption[]; option_groups?:OptionGroup[]};
 export type Category = {id:string; name:string};
-export type Business = {name:string; slogan:string; logo_url:string|null; hero_url:string|null; address:string|null; hours:string|null; whatsapp:string|null; accepting_orders:boolean; timezone:string; checkout?:CheckoutSettings};
+export type Business = {name:string; slogan:string; logo_url:string|null; hero_url:string|null; address:string|null; hours:string|null; whatsapp:string|null; accepting_orders:boolean; timezone:string; checkout?:CheckoutSettings; opening_hours?:OpeningHours};
 export const initialBusiness: Business = {
   name:"Q'Cachapas", slogan:'¡Lo mejor del maíz en su mesa!', logo_url:null, hero_url:null,
   address:null, hours:null, whatsapp:null, accepting_orders:false, timezone:'America/Caracas',

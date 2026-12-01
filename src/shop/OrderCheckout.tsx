@@ -1,6 +1,10 @@
 import {lazy,Suspense,useMemo,useState,type FormEvent,type ReactNode} from 'react';
 import {labels,money,type Business} from '../model';
 import {bolivares,localDateTime,validDeliveryFee,type Coordinates,type CustomerOrder,type Fulfillment,type PaymentMethod} from './checkoutModel';
+import {clock,dayLabel,hoursStatus,isOpenAt,scheduleSlots} from './hours';
+import {useNow} from '../data';
+
+const sentence = (text:string) => text.endsWith('.') ? text : text+'.';
 
 const DeliveryMap = lazy(()=>import('./DeliveryMap'));
 
@@ -24,6 +28,22 @@ export default function OrderCheckout({business,subtotal,count,basket,busy,block
   const delivery = mode==='delivery';
   const deliveryUnavailable = delivery && deliveryRate===null;
   const canSchedule = Boolean(settings?.schedule_enabled && mode!=='table');
+  const now = useNow();
+  const minute = Math.floor(now.getTime()/60000);
+  const openNow = isOpenAt(now,business.opening_hours,business.timezone);
+  const scheduling = canSchedule && (schedule || !openNow);
+  const closedBlocked = !openNow && !canSchedule;
+  const status = hoursStatus(now,business.opening_hours,business.timezone);
+  const slotGroups = useMemo(() => {
+    if (!canSchedule) return [];
+    const groups = new Map<string,Date[]>();
+    const reference = new Date(minute*60000);
+    for (const slot of scheduleSlots(reference,business.opening_hours,business.timezone)) {
+      const label = dayLabel(slot,reference,business.timezone);
+      groups.set(label,[...(groups.get(label) ?? []),slot]);
+    }
+    return [...groups];
+  },[canSchedule,minute,business.opening_hours,business.timezone]);
   const fee = delivery ? deliveryRate ?? 0 : 0;
   const total = Math.round((subtotal+fee)*100)/100;
   const rate = settings?.ves_rate ? Number(settings.ves_rate) : null;
@@ -39,7 +59,7 @@ export default function OrderCheckout({business,subtotal,count,basket,busy,block
 
   function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || blocked || deliveryUnavailable) return;
+    if (busy || blocked || deliveryUnavailable || closedBlocked) return;
     setValidation('');
     const fields = new FormData(event.currentTarget);
     const text = (name:string) => String(fields.get(name) ?? '').trim();
@@ -56,7 +76,7 @@ export default function OrderCheckout({business,subtotal,count,basket,busy,block
     onPlace({mode,customer,phone,table:mode==='table' ? text('table') : null,notes:text('notes'),details:{
       expected_fee:fee, expected_rate:rate, payment:method,
       ...(delivery && {address,landmark:text('landmark'),...location}),
-      ...(canSchedule && schedule && {schedule_local:text('schedule')}),
+      ...(scheduling && {schedule_local:text('schedule')}),
       ...(method==='cash' && {cash_currency:cashCurrency,...(tender && {cash_amount:Number(tender)})}),
     }});
   }
@@ -104,14 +124,21 @@ export default function OrderCheckout({business,subtotal,count,basket,busy,block
       {canSchedule && <section className="checkout-card">
         <h2><span aria-hidden="true">3</span>¿Para cuándo?</h2>
         <div className="checkout-options" role="group" aria-label="Horario del pedido">
-          <label className="checkout-option"><input type="radio" name="schedule_mode" checked={!schedule} onChange={()=>setSchedule(false)}/><strong>Lo antes posible</strong></label>
-          <label className="checkout-option"><input type="radio" name="schedule_mode" checked={schedule} onChange={()=>setSchedule(true)}/><strong>Programar</strong></label>
+          <label className="checkout-option" data-unavailable={!openNow}><input type="radio" name="schedule_mode" checked={!scheduling} disabled={!openNow} onChange={()=>setSchedule(false)}/>
+            <span><strong>Lo antes posible</strong><small>{openNow ? 'Empezamos a prepararlo al confirmar' : 'Cerrado ahora'}</small></span></label>
+          <label className="checkout-option"><input type="radio" name="schedule_mode" checked={scheduling} onChange={()=>setSchedule(true)}/>
+            <span><strong>Programar</strong><small>Elige día y hora</small></span></label>
         </div>
-        {schedule && <label>Fecha y hora del local
-          <input type="datetime-local" name="schedule" required min={localDateTime(new Date(Date.now()+15*60000),business.timezone)}
-            max={localDateTime(new Date(Date.now()+7*86400000),business.timezone)}/>
+        {!openNow && status && <p className="checkout-instructions">Estamos cerrados. {sentence(status.text)} Deja tu pedido programado.</p>}
+        {scheduling && (slotGroups.length ? <label>Hora de tu pedido
+          <select name="schedule" required defaultValue="">
+            <option value="" disabled>Elige la hora…</option>
+            {slotGroups.map(([day,slots]) => <optgroup key={day} label={day}>
+              {slots.map(slot => <option key={slot.getTime()} value={localDateTime(slot,business.timezone)}>{day} · {clock(slot,business.timezone)}</option>)}
+            </optgroup>)}
+          </select>
           <small>El local confirmará la hora solicitada.</small>
-        </label>}
+        </label> : <p className="notice">No hay horarios disponibles en los próximos días.</p>)}
       </section>}
       {settings && <section className="checkout-card">
         <h2><span aria-hidden="true">{canSchedule ? 4 : 3}</span>Forma de pago</h2>
@@ -140,9 +167,10 @@ export default function OrderCheckout({business,subtotal,count,basket,busy,block
       </section>
     </fieldset>
     <div className="checkout-submit">
+      {closedBlocked && <p className="notice" role="alert">{status ? 'Estamos cerrados. '+sentence(status.text) : 'Estamos cerrados.'}</p>}
       {deliveryUnavailable && <p className="notice" role="alert">El delivery dejó de estar disponible. Elige retiro en el local o consumo en mesa.</p>}
       {(validation || error) && <p className="notice" role="alert">{validation || error}</p>}
-      <button className="button portal-primary" disabled={busy || blocked || deliveryUnavailable}>
+      <button className="button portal-primary" disabled={busy || blocked || deliveryUnavailable || closedBlocked || (scheduling && !slotGroups.length)}>
         <span>{busy ? 'Enviando pedido…' : 'Confirmar pedido'}</span><strong>{money(total)}</strong>
       </button>
     </div>

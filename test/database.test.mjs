@@ -36,7 +36,7 @@ before(async () => {
     alter table storage.objects enable row level security;
     create publication supabase_realtime;
   `);
-  for (const file of ['202611250001_core.sql','202611250002_reports.sql','202611250003_catalog_images.sql','202611250004_menu_starters.sql','202611250005_product_options.sql','202611260001_table_service.sql','202611280001_web_checkout.sql','202612010001_web_order_guard.sql','202612020001_option_groups.sql']) {
+  for (const file of ['202611250001_core.sql','202611250002_reports.sql','202611250003_catalog_images.sql','202611250004_menu_starters.sql','202611250005_product_options.sql','202611260001_table_service.sql','202611280001_web_checkout.sql','202612010001_web_order_guard.sql','202612020001_option_groups.sql','202612020002_opening_hours.sql']) {
     await db.exec(await readFile(new URL('../supabase/migrations/'+file,import.meta.url),'utf8'));
   }
   for (const [id,role] of [[admin,'admin'],[cashier,'cashier'],[kitchen,'kitchen'],[secondAdmin,'admin']]) {
@@ -486,4 +486,41 @@ test('los grupos de opciones exigen las elecciones obligatorias y respetan el mÃ
   assert.equal(await value('select l.notes value from order_lines l join orders o on o.id=l.order_id where o.number=$1',[sale.number]),
     'Elige tu queso: GuayanÃ©s, Adicionales: Cochino frito, Sin nata');
   await db.query("update products set options='[]', option_groups='[]' where id=$1",[product]);
+});
+
+test('el horario semanal decide si se pide ya o se programa, incluso pasada la medianoche', async () => {
+  await db.exec("reset role; update orders set created_at=now()-interval '1 hour' where source='web'; update business set accepting_orders=true, checkout=checkout||'{\"schedule_enabled\":true}'");
+  const local = (minutes) => value(`select to_char((now()+make_interval(mins=>$1)) at time zone 'America/Caracas','HH24:MI') value`,[minutes]);
+  const slot = (minutes) => value(`select to_char((now()+make_interval(mins=>$1)) at time zone 'America/Caracas','YYYY-MM-DD"T"HH24:MI') value`,[minutes]);
+  const week = (open,close) => JSON.stringify(Array(7).fill({open,close}));
+  const setHours = (hours) => db.query('update business set opening_hours=$1',[hours]);
+  await assert.rejects(setHours(JSON.stringify(Array(6).fill({open:'07:00',close:'22:00'}))),{code:'23514'});
+  await assert.rejects(setHours(week('07:00','07:00')),{code:'23514'});
+  await assert.rejects(setHours(week('7:00','22:00')),{code:'23514'});
+
+  const at = (iso) => value("select business_open_at(($1::timestamp at time zone 'America/Caracas')) value",[iso]);
+  await setHours(JSON.stringify([null,...Array(6).fill({open:'18:00',close:'02:00'})]));
+  assert.equal(await at('2026-12-01T23:00'),true);
+  assert.equal(await at('2026-12-02T01:30'),true);
+  assert.equal(await at('2026-12-02T03:00'),false);
+  assert.equal(await at('2026-12-01T17:59'),false);
+  // 2026-12-07 is a Monday: open after Sunday's closed day, so 01:00 belongs to no window.
+  assert.equal(await at('2026-12-07T01:00'),false);
+
+  const order = async (schedule) => {
+    await acting(null);
+    try {
+      return await value("select place_web_order($1,'pickup','Cliente',$2,null,null,$3,$4) value",[crypto.randomUUID(),randomPhone(),
+        JSON.stringify([{product_id:product,quantity:1,expected_price:5.55}]),
+        JSON.stringify({payment:'cash',cash_currency:'USD',expected_fee:0,...(schedule && {schedule_local:schedule})})]);
+    } finally { await db.exec('reset role'); }
+  };
+  await setHours(week(await local(120),await local(180)));
+  await assert.rejects(order(),/Estamos cerrados/);
+  await assert.rejects(order(await slot(60)),/dentro de nuestro horario/);
+  assert.ok(await order(await slot(150)));
+  await setHours(week(await local(-60),await local(60)));
+  assert.ok(await order());
+  await setHours('[]');
+  assert.ok(await order());
 });

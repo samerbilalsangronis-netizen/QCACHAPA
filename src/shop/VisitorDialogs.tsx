@@ -1,3 +1,4 @@
+import {hoursText} from './hours';
 import {useEffect,useRef,type FormEvent,type ReactNode} from 'react';
 import type {Business} from '../model';
 
@@ -48,7 +49,7 @@ export default function VisitorDialogs({section,business,onClose}:{
   if (section === 'location') return <VisitorDialog title="Ubicación" onClose={onClose}>
     {destination ? <>
       <p className="visitor-address">{destination}</p>
-      {business.hours && <p>{business.hours}</p>}
+      {hoursText(business) && <p>{hoursText(business)}</p>}
       <form onSubmit={directions}>
         <label>Punto de partida (opcional)<input name="origin" placeholder="Dirección o punto de referencia…" maxLength={180}/></label>
         <button>Ver recorrido en Google Maps</button>
