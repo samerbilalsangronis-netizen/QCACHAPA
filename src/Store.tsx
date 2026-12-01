@@ -5,7 +5,7 @@ import {publicMenuGroups} from './shop/catalogGroups';
 import BasketLines from './shop/BasketLines';
 import OrderCheckout from './shop/OrderCheckout';
 import type {CheckoutDetails} from './shop/checkoutModel';
-import {configuredPrice,optionLabel,selectedOptions} from './productOptions';
+import {configuredPrice,missingGroup,optionLabel,selectedOptions} from './productOptions';
 import './shop/store-dialogs.css';
 import './shop/order-flow.css';
 import {type Catalog} from './data';
@@ -36,7 +36,11 @@ export function Store({catalog,source:channel='web',onPlaced,cartDialog,checkout
   const byId = new Map(products.map(product => [product.id,product]));
   const optionsFor = (line:CartLine) => selectedOptions(byId.get(line.product_id)?.options,line.option_ids);
   const priceFor = (line:CartLine) => configuredPrice(byId.get(line.product_id)?.price ?? 0,optionsFor(line));
-  const optionsChanged = (line:CartLine) => optionsFor(line).length !== (line.option_ids?.length ?? 0);
+  const optionsChanged = (line:CartLine) => {
+    const product = byId.get(line.product_id);
+    return optionsFor(line).length !== (line.option_ids?.length ?? 0)
+      || Boolean(product && missingGroup(product.option_groups,product.options,line.option_ids ?? []));
+  };
   const total = draft.lines.reduce((sum,line) => sum + priceFor(line) * line.quantity,0);
   const hasUnavailable = draft.lines.some(line => !byId.get(line.product_id)?.available || optionsChanged(line));
   const count = draft.lines.reduce((sum,line) => sum + line.quantity,0);
@@ -171,7 +175,7 @@ export function Store({catalog,source:channel='web',onPlaced,cartDialog,checkout
               {!catalog.loading && !catalog.error && !product?.available && <p className="notice">Agotado. Quita este producto para continuar.</p>}
               {optionsChanged(line) && <p className="notice">Las opciones cambiaron. Edita la personalización para continuar.</p>}
               {optionsFor(line).length > 0 && <ul className="cart-options">
-                {optionsFor(line).map(option => <li key={option.id}>{optionLabel(option)}{option.price > 0 && ' · +' + money(option.price)}</li>)}
+                {optionsFor(line).map(option => <li key={option.id}>{optionLabel(option,product?.option_groups)}{option.price > 0 && ' · +' + money(option.price)}</li>)}
               </ul>}
               {product?.available && (product.options?.length || line.option_ids?.length) ? <button type="button"
                 className="secondary" onClick={() => setCustomizing({product,index})}>Editar opciones</button> : null}

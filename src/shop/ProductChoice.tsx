@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {money,type Product} from '../model';
-import {configuredPrice,selectedOptions} from '../productOptions';
+import {configuredPrice,groupRule,missingGroup,selectedOptions,type OptionGroup,type ProductOption} from '../productOptions';
 import {menuPhoto} from './featuredMenu';
 import QuantityControl from './QuantityControl';
 
@@ -13,6 +13,9 @@ export default function ProductChoice({product,initial,publicChoice=false,onSave
   const [ids,setIds] = useState(() => selectedOptions(product.options,initial?.option_ids).map(option => option.id));
   const [quantity,setQuantity] = useState(initial?.quantity ?? 1);
   const [notes,setNotes] = useState(initial?.notes ?? '');
+  const [incomplete,setIncomplete] = useState<string|null>(null);
+  const groups = product.option_groups ?? [];
+  const missing = missingGroup(groups,product.options,ids);
   const price = configuredPrice(product.price,selectedOptions(product.options,ids));
   const photo = publicChoice && menuPhoto(product);
   const action = initial ? 'Guardar cambios' : 'Agregar al pedido';
@@ -29,6 +32,11 @@ export default function ProductChoice({product,initial,publicChoice=false,onSave
   function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) return;
+    if (missing) {
+      setIncomplete(missing.id);
+      dialog.current?.querySelector<HTMLElement>('[data-group="'+missing.id+'"]')?.scrollIntoView({block:'center',behavior:'smooth'});
+      return;
+    }
     onSave({quantity,notes,option_ids:ids});
     dialog.current?.close();
   }
@@ -50,8 +58,10 @@ export default function ProductChoice({product,initial,publicChoice=false,onSave
             <div className="row store-dialog-heading">{heading}{close}</div>
             {product.description && <p>{product.description}</p>}
           </>}
+          {groups.map(group => <OptionGroupChoice key={group.id} group={group} ids={ids} alert={incomplete === group.id && missing?.id === group.id}
+            options={(product.options ?? []).filter(option => option.group === group.id)} onChange={next => {setIds(next);setIncomplete(null);}}/>)}
           {(['extra','remove'] as const).map(kind => {
-            const options = (product.options ?? []).filter(option => option.kind === kind);
+            const options = (product.options ?? []).filter(option => option.kind === kind && !option.group);
             return options.length > 0 && <fieldset className="choice-group" key={kind}>
               <legend>{kind === 'extra' ? 'Adicionales' : 'Ingredientes para retirar'}</legend>
               {options.map(option => <label className="choice-option" key={option.id}>
@@ -76,4 +86,42 @@ export default function ProductChoice({product,initial,publicChoice=false,onSave
       </div>
     </form>
   </dialog>;
+}
+
+function OptionGroupChoice({group,options,ids,alert,onChange}:{
+  group:OptionGroup; options:ProductOption[]; ids:string[]; alert:boolean; onChange:(ids:string[])=>void;
+}) {
+  const chosen = options.filter(option => ids.includes(option.id)).map(option => option.id);
+  const others = ids.filter(id => !options.some(option => option.id === id));
+  const single = group.max === 1;
+  const bulk = group.min === 0 && group.max >= options.length && options.length > 2;
+  function toggle(id:string) {
+    if (single) return onChange([...others,...(chosen.includes(id) && group.min === 0 ? [] : [id])]);
+    if (chosen.includes(id)) return onChange([...others,...chosen.filter(item => item !== id)]);
+    if (chosen.length >= group.max) return;
+    onChange([...others,...chosen,id]);
+  }
+  return <fieldset className={'choice-group option-chip-group'+(alert ? ' is-incomplete' : '')} data-group={group.id}>
+    <legend>
+      <span>{group.label}</span>
+      <small className={group.min > 0 ? 'is-required' : undefined}>{group.min > 0 ? 'Obligatorio · ' : ''}{groupRule(group)}</small>
+    </legend>
+    {bulk && <div className="option-bulk">
+      <button type="button" onClick={() => onChange([...others,...options.map(option => option.id)])}>Todas</button>
+      <button type="button" onClick={() => onChange(others)}>Ninguna</button>
+    </div>}
+    <div className="option-chips">
+      {options.map(option => {
+        const active = chosen.includes(option.id);
+        return <label className={'option-chip'+(active ? ' is-active' : '')} key={option.id}>
+          <input type={single ? 'radio' : 'checkbox'} name={'group-'+group.id} checked={active}
+            disabled={!active && !single && chosen.length >= group.max} onChange={() => toggle(option.id)}
+            onClick={event => {if (single && active && group.min === 0) {event.preventDefault();toggle(option.id);}}}/>
+          <span>{option.label}</span>
+          {option.price > 0 && <small>+{money(option.price)}</small>}
+        </label>;
+      })}
+    </div>
+    {alert && <p className="option-alert" role="alert">Elige una opción para continuar.</p>}
+  </fieldset>;
 }

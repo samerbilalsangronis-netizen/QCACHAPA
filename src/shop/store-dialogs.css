@@ -28,3 +28,33 @@ html:has(.store-dialog[open]) { overflow: hidden; }
 @keyframes store-dialog-in { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
 @media(prefers-reduced-motion: reduce) { .store-dialog[open] { animation: none; } }
+
+/* Option groups: chips with a visible rule, as in "Elige tu queso · Obligatorio". */
+.option-chip-group legend { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem .8rem; width: 100%; padding: 0; margin-bottom: .55rem; }
+.option-chip-group legend small { font-size: .78rem; font-weight: 650; color: #6a5947; }
+.option-chip-group legend small.is-required { color: #b13d1c; }
+.option-chip-group.is-incomplete { box-shadow: 0 0 0 2px #e1502a; animation: option-shake .35s ease; }
+.option-bulk { display: flex; gap: .4rem; margin: -.1rem 0 .55rem; }
+.option-bulk button { min-height: 32px; padding: .2rem .8rem; border-radius: 100px; font-size: .8rem; background: transparent; color: inherit; border: 1px solid #cdb999; }
+.option-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: .45rem; }
+.option-chip {
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: .4rem;
+  min-height: 46px; padding: .55rem .75rem; border-radius: 12px; cursor: pointer;
+  background: #fffdf7; border: 1.5px solid #e2d3b8; font-size: .92rem; font-weight: 600;
+  transition: background .15s ease, border-color .15s ease, transform .1s ease;
+}
+.option-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.option-chip small { font-weight: 700; color: #8a4a1f; white-space: nowrap; }
+.option-chip::after {
+  content: ''; flex: none; width: 1.15rem; height: 1.15rem; border-radius: 6px; border: 1.5px solid #c9b393; background: #fff;
+}
+.option-chip:has(input[type=radio])::after { border-radius: 50%; }
+.option-chip.is-active { background: #2b170c; border-color: #2b170c; color: #fff3d9; }
+.option-chip.is-active small { color: #ffc23d; }
+.option-chip.is-active::after { border-color: #ffc23d; background: #ffc23d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232b170c' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E") center/80% no-repeat; }
+.option-chip:has(input:focus-visible) { outline: 3px solid #925225; outline-offset: 2px; }
+.option-chip:has(input:disabled) { opacity: .45; cursor: not-allowed; }
+.option-chip:active { transform: scale(.98); }
+.option-alert { margin-top: .5rem; color: #b13d1c; font-size: .85rem; font-weight: 700; }
+@keyframes option-shake { 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
+@media (prefers-reduced-motion: reduce) { .option-chip-group.is-incomplete { animation: none; } }

@@ -36,7 +36,7 @@ before(async () => {
     alter table storage.objects enable row level security;
     create publication supabase_realtime;
   `);
-  for (const file of ['202611250001_core.sql','202611250002_reports.sql','202611250003_catalog_images.sql','202611250004_menu_starters.sql','202611250005_product_options.sql','202611260001_table_service.sql','202611280001_web_checkout.sql','202612010001_web_order_guard.sql']) {
+  for (const file of ['202611250001_core.sql','202611250002_reports.sql','202611250003_catalog_images.sql','202611250004_menu_starters.sql','202611250005_product_options.sql','202611260001_table_service.sql','202611280001_web_checkout.sql','202612010001_web_order_guard.sql','202612020001_option_groups.sql']) {
     await db.exec(await readFile(new URL('../supabase/migrations/'+file,import.meta.url),'utf8'));
   }
   for (const [id,role] of [[admin,'admin'],[cashier,'cashier'],[kitchen,'kitchen'],[secondAdmin,'admin']]) {
@@ -455,4 +455,35 @@ test('los pedidos web solo entran por el checkout y los límites protegen a los 
   await db.exec('reset role');
   assert.equal(await value("select count(*)::int value from orders where source='web' and client_ip='198.51.100.9'"),1);
   assert.equal(await value("select count(*)::int value from orders where source='web' and created_at > now()-interval '1 minute' and checkout_details = '{}'::jsonb"),0);
+});
+
+test('los grupos de opciones exigen las elecciones obligatorias y respetan el máximo', async () => {
+  const groups = [{id:'queso',label:'Elige tu queso',min:1,max:1},{id:'extra',label:'Adicionales',min:0,max:2}];
+  const options = [
+    {id:'mano',label:'Queso de mano',kind:'extra',price:0,group:'queso'},
+    {id:'guayanes',label:'Guayanés',kind:'extra',price:0.5,group:'queso'},
+    {id:'cochino',label:'Cochino frito',kind:'extra',price:2.5,group:'extra'},
+    {id:'jamon',label:'Jamón',kind:'extra',price:1,group:'extra'},
+    {id:'tocineta',label:'Tocineta',kind:'extra',price:1.5,group:'extra'},
+    {id:'nata',label:'nata',kind:'remove',price:0},
+  ];
+  const save = (nextOptions,nextGroups) => db.query('update products set options=$1, option_groups=$2 where id=$3',
+    [JSON.stringify(nextOptions),JSON.stringify(nextGroups),product]);
+  await acting(admin);
+  await assert.rejects(save(options,[{...groups[0],min:2,max:1}]),{code:'23514'});
+  await assert.rejects(save(options,[{...groups[0],min:3,max:3}]),{code:'23514'});
+  await assert.rejects(save(options,[{...groups[0],max:1.5}]),{code:'23514'});
+  await assert.rejects(save([...options,{id:'huerfana',label:'Sin grupo real',kind:'extra',price:0,group:'otro'}],groups),{code:'23514'});
+  await save(options,groups);
+  if (!await value('select id value from shifts where closed_at is null and cashier=$1',[admin])) await db.query("select change_shift('open',0)");
+  const order = (ids,price) => value("select place_order($1,'pos','pickup','Ensayo',null,null,null,$2) value",
+    [crypto.randomUUID(),JSON.stringify([{product_id:product,quantity:1,expected_price:price,option_ids:ids}])]);
+  await assert.rejects(order([],5.55),/Completa las opciones obligatorias/);
+  await assert.rejects(order(['mano','guayanes'],6.05),/Completa las opciones obligatorias/);
+  await assert.rejects(order(['mano','cochino','jamon','tocineta'],10.55),/Completa las opciones obligatorias/);
+  const sale = await order(['guayanes','cochino','nata'],8.55);
+  assert.equal(sale.total,8.55);
+  assert.equal(await value('select l.notes value from order_lines l join orders o on o.id=l.order_id where o.number=$1',[sale.number]),
+    'Elige tu queso: Guayanés, Adicionales: Cochino frito, Sin nata');
+  await db.query("update products set options='[]', option_groups='[]' where id=$1",[product]);
 });

@@ -21,7 +21,7 @@ export default function BasketLines({items,checked,disabled,onEdit,onRemove,onQu
         {photo && <img src={photo} alt="" width={64} height={64}/>}
         <div className="web-basket-item">
           <div className="row"><strong>{name}</strong><strong>{money(item.unitPrice*item.quantity)}</strong></div>
-          {item.options.length > 0 && <p className="web-basket-note">{item.options.map(optionLabel).join(' · ')}</p>}
+          {item.options.length > 0 && <p className="web-basket-note">{item.options.map(option => optionLabel(option,product?.option_groups)).join(' · ')}</p>}
           {item.notes && <p className="web-basket-note">{item.notes}</p>}
           {checked && !product?.available && <p className="notice">Agotado. Retira este producto para continuar.</p>}
           {checked && item.optionsChanged && <p className="notice">Las opciones cambiaron. Edita el producto para continuar.</p>}
