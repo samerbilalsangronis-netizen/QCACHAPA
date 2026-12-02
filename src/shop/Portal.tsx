@@ -4,6 +4,7 @@ import Brand from '../Brand';
 import {useCatalog} from '../data';
 import {Budare,Closing,DishShowcase,Facade,Hero,Ribbons,Signature,WhatsAppButton,useReveal} from './Landing';
 import VisitorDialogs,{type VisitorSection} from './VisitorDialogs';
+import {christmasSeason} from './Christmas';
 import './landing.css';
 import './carta.css';
 
@@ -15,6 +16,7 @@ export default function Portal() {
   const store = useRef<StoreActions>(null);
   const [visitor,setVisitor] = useState<VisitorSection|null>(null);
   const reveal = useReveal();
+  const christmas = christmasSeason(new Date(),business.timezone);
   const [scrolled,setScrolled] = useState(false);
   useEffect(() => {
     const update = () => setScrolled(scrollY > 40);
@@ -26,7 +28,7 @@ export default function Portal() {
   const showCachapas = () => {if (cachapas) store.current?.browseCategory(cachapas.id);};
   const showLocation = () => setVisitor('location');
 
-  return <div className="portal" ref={reveal}>
+  return <div className={'portal'+(christmas ? ' is-christmas' : '')} ref={reveal}>
     <a className="portal-skip" href="#menu">Saltar al menú</a>
     <header className={'portal-header storefront-header'+(scrolled ? ' is-scrolled' : '')}>
       <div className="shell masthead">
@@ -45,13 +47,13 @@ export default function Portal() {
       </div>
     </header>
     <main>
-      <Hero business={business} products={products} ordering={ordering} onMenu={showCachapas} onLocation={showLocation}
+      <Hero business={business} products={products} ordering={ordering} christmas={christmas} onMenu={showCachapas} onLocation={showLocation}
         onOrder={product => store.current?.orderFeatured(product)}/>
       <Ribbons/>
       <Signature business={business} products={products} categories={categories} ordering={ordering} onOrder={product => store.current?.orderFeatured(product)}/>
       <DishShowcase business={business} products={products} categories={categories} onBrowse={id => store.current?.browseCategory(id)}/>
       <Budare/>
-      <Facade business={business} onLocation={showLocation}/>
+      <Facade business={business} christmas={christmas} onLocation={showLocation}/>
       <Store catalog={catalog} cartDialog={cartDialog} actionsRef={store}/>
       <Closing business={business} ordering={ordering} onMenu={showCachapas} onLocation={showLocation}/>
     </main>

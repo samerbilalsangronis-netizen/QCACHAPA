@@ -5,6 +5,7 @@ import {menuPhoto} from './featuredMenu';
 import {hoursStatus,hoursText} from './hours';
 import {useNow} from '../data';
 import {useCurrency} from './currency';
+import {CandyCane,FacadeScene,Gingerbread,Lights,Lollipop,Snow} from './Christmas';
 
 type Order = (product:Product)=>void;
 
@@ -75,8 +76,8 @@ function Headline({lines,accent,id,as:Tag='h2'}:{lines:readonly string[]; accent
   </Tag>;
 }
 
-export function Hero({business,products,ordering,onMenu,onLocation,onOrder}:{
-  business:Business; products:readonly Product[]; ordering:boolean; onMenu:()=>void; onLocation:()=>void; onOrder:Order;
+export function Hero({business,products,ordering,christmas=false,onMenu,onLocation,onOrder}:{
+  business:Business; products:readonly Product[]; ordering:boolean; christmas?:boolean; onMenu:()=>void; onLocation:()=>void; onOrder:Order;
 }) {
   const currency = useCurrency(business);
   const featured = products.find(product => product.available && product.price > 0 && normalize(product.name) === 'cachapa con queso');
@@ -96,6 +97,7 @@ export function Hero({business,products,ordering,onMenu,onLocation,onOrder}:{
       <path key="p" d="M3 7h18v10H3zM7 12h.01M17 12h.01M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/>],
   ];
   return <section className="hero" aria-labelledby="hero-title">
+    {christmas && <HeroChristmas/>}
     <div className="shell hero-layout">
       <div className="hero-copy">
         <p className={'hero-status'+(ordering && open ? ' is-open' : '')}>
@@ -286,39 +288,18 @@ export function WhatsAppButton({business}:{business:Business}) {
   </a>;
 }
 
-// Christmas runs from December 1 to January 6; outside it the section keeps a neutral tone.
-function christmasSeason(date:Date, zone:string) {
-  const [month,day] = new Intl.DateTimeFormat('en-CA',{timeZone:zone,month:'numeric',day:'numeric'}).format(date).split(/\D+/).map(Number);
-  return month === 12 || (month === 1 && day <= 6);
-}
-
-const flakes = Array.from({length:36},(_,index) => ({
-  left:(index*37)%100, size:3+(index*7)%6, delay:-((index*1.7)%14), duration:9+(index*3)%8, drift:((index%5)-2)*14,
-}));
-
-export function Facade({business,onLocation}:{business:Business; onLocation:()=>void}) {
-  const christmas = christmasSeason(new Date(),business.timezone);
+export function Facade({business,christmas,onLocation}:{business:Business; christmas:boolean; onLocation:()=>void}) {
+  if (!christmas) return null;
   const hours = hoursText(business);
-  return <section className={'facade'+(christmas ? ' is-christmas' : '')} aria-labelledby="facade-title">
-    <img className="facade-backdrop" src="/fachada/navidad.webp" alt="" aria-hidden="true" loading="lazy"/>
-    {christmas && <>
-      <div className="facade-lights" aria-hidden="true">{Array.from({length:28},(_,index) => <i key={index}/>)}</div>
-      <div className="facade-snow" aria-hidden="true">{flakes.map((flake,index) => <i key={index} style={{
-        left:flake.left+'%',width:flake.size,height:flake.size,animationDelay:flake.delay+'s',animationDuration:flake.duration+'s','--drift':flake.drift+'px',
-      } as CSSProperties}/>)}</div>
-    </>}
+  return <section className="facade" aria-labelledby="facade-title">
+    <FacadeScene/>
+    <Snow/>
+    <Lights count={28} className="facade-top-lights"/>
     <div className="shell facade-layout">
-      <figure className="facade-postcard" data-reveal="">
-        <div className="facade-photo"><img src="/fachada/navidad.webp" width={468} height={623} loading="lazy"
-          alt="Fachada de Q’Cachapas decorada para Navidad, con bastones de caramelo y un muñeco de jengibre"/></div>
-        <figcaption>{christmas ? '¡Feliz Navidad desde nuestra casa!' : 'Nuestra casa'}</figcaption>
-      </figure>
       <div className="facade-copy" data-reveal="">
-        <p className="landing-kicker">{christmas ? 'Navidad en Q’Cachapas' : 'Visítanos'}</p>
+        <p className="landing-kicker">Navidad en Q’Cachapas</p>
         <h2 id="facade-title">La casa que <em>todo el pueblo</em> conoce</h2>
-        <p>{christmas
-          ? 'En cada fecha especial nos vestimos de fiesta, y esta Navidad la casa se llenó de bastones de caramelo, luces y jengibre. Ven a tomarte la foto y quédate a comer.'
-          : 'En cada fecha especial nos vestimos de fiesta. Ven a conocernos y quédate a comer.'}</p>
+        <p>En cada fecha especial nos vestimos de fiesta, y esta Navidad la casa se llenó de bastones de caramelo, chupetas de menta, luces y jengibre. Ven a tomarte la foto y quédate a comer.</p>
         <dl className="facade-info">
           {business.address && <div><dt>Dónde</dt><dd>{business.address}</dd></div>}
           {hours && <div><dt>Horario</dt><dd>{hours}</dd></div>}
@@ -329,4 +310,16 @@ export function Facade({business,onLocation}:{business:Business; onLocation:()=>
       </div>
     </div>
   </section>;
+}
+
+// Floating gingerbread, candy canes and lollipops around the hero during the season.
+export function HeroChristmas() {
+  return <div className="hero-xmas" aria-hidden="true">
+    <Snow/>
+    <Gingerbread className="hx-ginger-a"/>
+    <Gingerbread className="hx-ginger-b"/>
+    <Lollipop className="hx-pop-a"/>
+    <Lollipop className="hx-pop-b" green/>
+    <CandyCane className="hx-cane"/>
+  </div>;
 }
