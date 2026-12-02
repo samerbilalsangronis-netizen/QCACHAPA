@@ -285,3 +285,48 @@ export function WhatsAppButton({business}:{business:Business}) {
     <svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3Z"/></svg>
   </a>;
 }
+
+// Christmas runs from December 1 to January 6; outside it the section keeps a neutral tone.
+function christmasSeason(date:Date, zone:string) {
+  const [month,day] = new Intl.DateTimeFormat('en-CA',{timeZone:zone,month:'numeric',day:'numeric'}).format(date).split(/\D+/).map(Number);
+  return month === 12 || (month === 1 && day <= 6);
+}
+
+const flakes = Array.from({length:36},(_,index) => ({
+  left:(index*37)%100, size:3+(index*7)%6, delay:-((index*1.7)%14), duration:9+(index*3)%8, drift:((index%5)-2)*14,
+}));
+
+export function Facade({business,onLocation}:{business:Business; onLocation:()=>void}) {
+  const christmas = christmasSeason(new Date(),business.timezone);
+  const hours = hoursText(business);
+  return <section className={'facade'+(christmas ? ' is-christmas' : '')} aria-labelledby="facade-title">
+    <img className="facade-backdrop" src="/fachada/navidad.webp" alt="" aria-hidden="true" loading="lazy"/>
+    {christmas && <>
+      <div className="facade-lights" aria-hidden="true">{Array.from({length:28},(_,index) => <i key={index}/>)}</div>
+      <div className="facade-snow" aria-hidden="true">{flakes.map((flake,index) => <i key={index} style={{
+        left:flake.left+'%',width:flake.size,height:flake.size,animationDelay:flake.delay+'s',animationDuration:flake.duration+'s','--drift':flake.drift+'px',
+      } as CSSProperties}/>)}</div>
+    </>}
+    <div className="shell facade-layout">
+      <figure className="facade-postcard" data-reveal="">
+        <div className="facade-photo"><img src="/fachada/navidad.webp" width={468} height={623} loading="lazy"
+          alt="Fachada de Q’Cachapas decorada para Navidad, con bastones de caramelo y un muñeco de jengibre"/></div>
+        <figcaption>{christmas ? '¡Feliz Navidad desde nuestra casa!' : 'Nuestra casa'}</figcaption>
+      </figure>
+      <div className="facade-copy" data-reveal="">
+        <p className="landing-kicker">{christmas ? 'Navidad en Q’Cachapas' : 'Visítanos'}</p>
+        <h2 id="facade-title">La casa que <em>todo el pueblo</em> conoce</h2>
+        <p>{christmas
+          ? 'En cada fecha especial nos vestimos de fiesta, y esta Navidad la casa se llenó de bastones de caramelo, luces y jengibre. Ven a tomarte la foto y quédate a comer.'
+          : 'En cada fecha especial nos vestimos de fiesta. Ven a conocernos y quédate a comer.'}</p>
+        <dl className="facade-info">
+          {business.address && <div><dt>Dónde</dt><dd>{business.address}</dd></div>}
+          {hours && <div><dt>Horario</dt><dd>{hours}</dd></div>}
+        </dl>
+        <button type="button" className="hero-cta" aria-haspopup="dialog" onClick={onLocation}>Cómo llegar
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>;
+}
