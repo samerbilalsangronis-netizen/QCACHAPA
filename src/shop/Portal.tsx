@@ -45,7 +45,8 @@ export default function Portal() {
       </div>
     </header>
     <main>
-      <Hero business={business} ordering={ordering} onMenu={showCachapas} onLocation={showLocation}/>
+      <Hero business={business} products={products} ordering={ordering} onMenu={showCachapas} onLocation={showLocation}
+        onOrder={product => store.current?.orderFeatured(product)}/>
       <Ribbons/>
       <Signature business={business} products={products} categories={categories} ordering={ordering} onOrder={product => store.current?.orderFeatured(product)}/>
       <DishShowcase business={business} products={products} categories={categories} onBrowse={id => store.current?.browseCategory(id)}/>

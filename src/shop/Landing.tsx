@@ -75,9 +75,12 @@ function Headline({lines,accent,id,as:Tag='h2'}:{lines:readonly string[]; accent
   </Tag>;
 }
 
-export function Hero({business,ordering,onMenu,onLocation}:{
-  business:Business; ordering:boolean; onMenu:()=>void; onLocation:()=>void;
+export function Hero({business,products,ordering,onMenu,onLocation,onOrder}:{
+  business:Business; products:readonly Product[]; ordering:boolean; onMenu:()=>void; onLocation:()=>void; onOrder:Order;
 }) {
+  const currency = useCurrency(business);
+  const featured = products.find(product => product.available && product.price > 0 && normalize(product.name) === 'cachapa con queso');
+  const featuredPhoto = featured && menuPhoto(featured);
   const settings = business.checkout;
   const fee = Number(settings?.delivery_fee);
   const delivery = settings?.delivery_enabled && fee > 0 ? money(fee) : null;
@@ -109,7 +112,25 @@ export function Hero({business,ordering,onMenu,onLocation}:{
           <button type="button" className="hero-ghost" aria-haspopup="dialog" onClick={onLocation}>Cómo llegar</button>
         </div>
       </div>
-      <Frame photo="cachapa" alt="Cachapa dorada con queso de mano" stickers={['¡Queso de mano!','Maíz tierno','Recién hecha']} steam priority/>
+      <div className="hero-visual">
+        <Frame photo="cachapa" alt="Cachapa dorada con queso de mano" stickers={['¡Queso de mano!','Maíz tierno','Recién hecha']} steam priority/>
+        <svg className="hero-stamp" viewBox="0 0 120 120" aria-hidden="true">
+          <defs><path id="hero-stamp-ring" d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0"/></defs>
+          <circle cx="60" cy="60" r="58"/>
+          <text><textPath href="#hero-stamp-ring">HECHA AL BUDARE ✺ MAÍZ 100% TIERNO ✺</textPath></text>
+          <g className="hero-stamp-corn" transform="translate(60 60)">
+            <ellipse rx="9" ry="17"/>
+            <path d="M-9 4c-8-2-12-10-11-18 6 3 9 8 11 13M9 4c8-2 12-10 11-18-6 3-9 8-11 13"/>
+          </g>
+        </svg>
+        {featured && <div className="hero-order-card">
+          {featuredPhoto && <img src={featuredPhoto} alt="" width={64} height={64}/>}
+          <span><small>La clásica</small><strong>{featured.name}</strong><b>{currency.format(featured.price)}</b></span>
+          {ordering && <button type="button" onClick={() => onOrder(featured)} aria-label={'Agregar '+featured.name}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </button>}
+        </div>}
+      </div>
     </div>
     <ul className="shell hero-facts" aria-label="Datos del servicio">
       {facts.map(([title,detail,icon]) => <li key={title}>
