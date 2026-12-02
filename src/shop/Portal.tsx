@@ -5,6 +5,7 @@ import {useCatalog} from '../data';
 import {Budare,Closing,DishShowcase,Hero,Ribbons,Signature,WhatsAppButton,useReveal} from './Landing';
 import VisitorDialogs,{type VisitorSection} from './VisitorDialogs';
 import {Lights,christmasSeason} from './Christmas';
+import Featured from './Featured';
 import './landing.css';
 import './carta.css';
 
@@ -51,6 +52,7 @@ export default function Portal() {
         onOrder={product => store.current?.orderFeatured(product)}/>
       <Ribbons/>
       {christmas && <Lights count={30} className="section-lights"/>}
+      <Featured business={business} products={products} ordering={ordering} onOrder={product => store.current?.orderFeatured(product)}/>
       <Signature business={business} products={products} categories={categories} ordering={ordering} onOrder={product => store.current?.orderFeatured(product)}/>
       <DishShowcase business={business} products={products} categories={categories} onBrowse={id => store.current?.browseCategory(id)}/>
       <Budare/>

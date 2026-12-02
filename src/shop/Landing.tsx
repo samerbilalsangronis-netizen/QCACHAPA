@@ -41,16 +41,10 @@ type Dish = {
 
 // Hero-style showcases for the rest of the menu, in the order they appear on scroll.
 const dishes:readonly Dish[] = [
-  {key:'hamburguesa',category:'Hamburguesas',lines:['La burger','más'],accent:'completa',cta:'Ver hamburguesas',
-    lead:'Croqueta de res o filete de pollo, chuleta, tocineta, huevo, quesos y papas fritas. Para llegar con hambre.',
-    stickers:['¡Con papas!','Tocineta','Huevo frito'],alt:'Q’ Hamburguesa con huevo, tocineta y papas fritas'},
   {key:'pabellon',category:'Almuerzos',lines:['Almuerzos','con sazón'],accent:'criolla',tone:'green',cta:'Ver almuerzos',
     lead:'Pabellón, pollo guisado, asado negro y pescado frito con sus contornos de siempre.',
     stickers:['Pabellón criollo','Tajadas','Caraotas'],alt:'Pabellón criollo con caraotas, arroz, carne mechada y tajadas'},
-  {key:'patacon',category:'Patacones',lines:['El patacón','que'],accent:'cruje',cta:'Ver patacones',
-    lead:'Plátano verde frito, relleno de carne, pollo o cochino, jamón, quesos y salsas.',
-    stickers:['Plátano verde','¡Mixto!','Bien relleno'],alt:'Patacón mixto relleno de carnes, jamón y quesos'},
-  {key:'perro',category:'Perros calientes',lines:['El perro','bien'],accent:'cargado',tone:'green',cta:'Ver perros calientes',
+  {key:'perro',category:'Perros calientes',lines:['El perro','bien'],accent:'cargado',cta:'Ver perros calientes',
     lead:'Salchicha frita, jamón, queso amarillo, ensalada rallada, salsas, pepinillos y papas fritas.',
     stickers:['Papas fritas','Queso rallado','Salsas'],alt:'Perro caliente con salsas, queso y papas fritas'},
 ];
