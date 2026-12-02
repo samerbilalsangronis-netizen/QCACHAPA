@@ -5,7 +5,7 @@ import {menuPhoto} from './featuredMenu';
 import {hoursStatus,hoursText} from './hours';
 import {useNow} from '../data';
 import {useCurrency} from './currency';
-import {CandyCane,FacadeScene,Gingerbread,Lights,Lollipop,Snow} from './Christmas';
+import {CandyCane,Gingerbread,Lollipop,Snow} from './Christmas';
 
 type Order = (product:Product)=>void;
 
@@ -286,30 +286,6 @@ export function WhatsAppButton({business}:{business:Business}) {
   return <a className="whatsapp-float" href={'https://wa.me/'+whatsapp} target="_blank" rel="noopener noreferrer" aria-label="Escríbenos por WhatsApp">
     <svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3Z"/></svg>
   </a>;
-}
-
-export function Facade({business,christmas,onLocation}:{business:Business; christmas:boolean; onLocation:()=>void}) {
-  if (!christmas) return null;
-  const hours = hoursText(business);
-  return <section className="facade" aria-labelledby="facade-title">
-    <FacadeScene/>
-    <Snow/>
-    <Lights count={28} className="facade-top-lights"/>
-    <div className="shell facade-layout">
-      <div className="facade-copy" data-reveal="">
-        <p className="landing-kicker">Navidad en Q’Cachapas</p>
-        <h2 id="facade-title">La casa que <em>todo el pueblo</em> conoce</h2>
-        <p>En cada fecha especial nos vestimos de fiesta, y esta Navidad la casa se llenó de bastones de caramelo, chupetas de menta, luces y jengibre. Ven a tomarte la foto y quédate a comer.</p>
-        <dl className="facade-info">
-          {business.address && <div><dt>Dónde</dt><dd>{business.address}</dd></div>}
-          {hours && <div><dt>Horario</dt><dd>{hours}</dd></div>}
-        </dl>
-        <button type="button" className="hero-cta" aria-haspopup="dialog" onClick={onLocation}>Cómo llegar
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </button>
-      </div>
-    </div>
-  </section>;
 }
 
 // Floating gingerbread, candy canes and lollipops around the hero during the season.

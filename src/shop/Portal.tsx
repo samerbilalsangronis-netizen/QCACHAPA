@@ -2,9 +2,9 @@ import {useEffect,useRef,useState} from 'react';
 import {Store,type StoreActions} from '../Store';
 import Brand from '../Brand';
 import {useCatalog} from '../data';
-import {Budare,Closing,DishShowcase,Facade,Hero,Ribbons,Signature,WhatsAppButton,useReveal} from './Landing';
+import {Budare,Closing,DishShowcase,Hero,Ribbons,Signature,WhatsAppButton,useReveal} from './Landing';
 import VisitorDialogs,{type VisitorSection} from './VisitorDialogs';
-import {christmasSeason} from './Christmas';
+import {Lights,christmasSeason} from './Christmas';
 import './landing.css';
 import './carta.css';
 
@@ -50,10 +50,10 @@ export default function Portal() {
       <Hero business={business} products={products} ordering={ordering} christmas={christmas} onMenu={showCachapas} onLocation={showLocation}
         onOrder={product => store.current?.orderFeatured(product)}/>
       <Ribbons/>
+      {christmas && <Lights count={30} className="section-lights"/>}
       <Signature business={business} products={products} categories={categories} ordering={ordering} onOrder={product => store.current?.orderFeatured(product)}/>
       <DishShowcase business={business} products={products} categories={categories} onBrowse={id => store.current?.browseCategory(id)}/>
       <Budare/>
-      <Facade business={business} christmas={christmas} onLocation={showLocation}/>
       <Store catalog={catalog} cartDialog={cartDialog} actionsRef={store}/>
       <Closing business={business} ordering={ordering} onMenu={showCachapas} onLocation={showLocation}/>
     </main>

@@ -458,8 +458,8 @@
   .portal .storefront-header .masthead nav { position: relative; z-index: 3; }
 }
 
-/* ---------- Christmas theme, drawn from the decorated facade ---------- */
-/* Scalloped red and white roof trim under the header. */
+/* ---------- Christmas theme (December 1 to January 6) ---------- */
+/* Scalloped red and white trim under the header. */
 .portal.is-christmas .portal-header.storefront-header::after {
   content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 16px; pointer-events: none;
   background:
@@ -491,7 +491,7 @@
 .xmas-snow { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .xmas-snow i { position: absolute; top: -5%; border-radius: 50%; background: #fff; opacity: .75; animation: snowfall linear infinite; }
 
-/* Hero: gingerbread outlines like the ones painted on the facade, lollipops and a candy cane. */
+/* Hero: outlined gingerbread figures, lollipops and a candy cane. */
 .hero-xmas { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .hero .hero-layout, .hero .hero-facts { z-index: 1; }
 .hero-xmas .xmas-ginger { position: absolute; width: clamp(4.5rem, 7vw, 6.5rem); opacity: .55; animation: ginger-wave 6s ease-in-out infinite; }
@@ -502,55 +502,27 @@
 .hx-pop-b { --size: clamp(2.6rem, 3.6vw, 3.6rem); left: 47%; bottom: 20%; animation: float-y 8s ease-in-out -2s infinite; }
 .hero-xmas .xmas-cane { position: absolute; width: clamp(2.6rem, 3.6vw, 3.6rem); right: 41%; top: 42%; rotate: 18deg; filter: drop-shadow(0 10px 14px #0009); animation: float-y 9s ease-in-out -4s infinite; }
 
-/* Facade scene section */
-.facade { position: relative; overflow: hidden; isolation: isolate; min-height: max(36rem, calc(var(--scene-w) * .65 + 4rem)); display: grid; align-items: start;
-  padding-block: clamp(4.5rem, 8vw, 6rem) 0;
-  background: radial-gradient(70rem 30rem at 70% 10%, #233a5e 0%, transparent 70%), linear-gradient(#0b1424, #172640 60%, #1f3350);
-  color: var(--cream);
-}
-.facade { --scene-w: min(64vw, 62rem); }
-.facade-scene { position: absolute; z-index: -1; right: -1%; bottom: 0; width: var(--scene-w); height: auto; aspect-ratio: 800 / 520; }
-/* The lawn continues under the text so the house sits in a full scene. */
-.facade::after { content: ''; position: absolute; z-index: -2; left: 0; right: 0; bottom: 0; height: calc(var(--scene-w) * .2);
-  background: linear-gradient(#4f7130 0 calc(var(--scene-w) * .0225), #3f5c26 0); }
-.facade::before { content: ''; position: absolute; z-index: 0; inset: 0 auto 0 0; width: min(46%, 40rem); background: linear-gradient(90deg, #0b1424d9 40%, #0b142400); pointer-events: none; }
-.facade .xmas-snow { z-index: 1; }
-.facade-top-lights { position: absolute; z-index: 2; top: .6rem; left: 0; right: 0; }
-.facade-layout { position: relative; z-index: 2; }
-.facade-copy { max-width: 34rem; }
-.facade-copy h2 { margin-top: .7rem; font: 800 clamp(3rem, 6.5vw, 5.4rem)/.88 var(--display); text-transform: uppercase; letter-spacing: -.02em; text-shadow: 0 6px 30px #0009; }
-.facade-copy h2 em { font-style: normal; color: var(--corn); }
-.facade .landing-kicker { color: #ff8a80; }
-.facade-copy > p { margin-top: 1.1rem; color: #e9e2f3; font-size: 1.08rem; text-shadow: 0 2px 12px #000c; }
-.facade-info { display: flex; flex-wrap: wrap; gap: .6rem 2.4rem; margin: 1.3rem 0 1.6rem; }
-.facade-info dt { font-size: .74rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--corn); }
-.facade-info dd { margin: .2rem 0 0; font-weight: 650; }
-.scene-light { animation: twinkle-svg 2.2s ease-in-out infinite; }
-.scene-window { animation: window-glow 5s ease-in-out infinite alternate; }
-.scene-pop { transform-box: fill-box; transform-origin: center; animation: lollipop-spin 16s linear infinite; }
-.scene-ginger { transform-box: fill-box; transform-origin: 50% 100%; animation: ginger-wave 5s ease-in-out infinite; }
-
-/* Closing card: candy canes in its corners during the season. */
+/* Red and green ribbons, and a string of lights below them. */
+.portal.is-christmas .ribbon-front { background: #d62828; color: #fff; }
+.portal.is-christmas .ribbon-front i { color: var(--corn); }
+.portal.is-christmas .ribbon-back { background: #1f5a24; }
+.section-lights { position: relative; z-index: 1; margin-top: .4rem; padding-inline: 2%; }
+.section-lights::before { content: ''; position: absolute; left: 0; right: 0; top: -.9rem; height: 1.6rem; border-bottom: 2px solid #3a2a1a55; border-radius: 0 0 50% 50% / 0 0 100% 100%; }
+/* Closing card: candy-stripe border during the season. */
 .portal.is-christmas .closing-layout { box-shadow: inset 0 0 0 6px #fff, inset 0 0 0 12px #d62828; }
 
 @keyframes twinkle { 50% { opacity: .35; box-shadow: 0 0 4px 0 var(--c); } }
-@keyframes twinkle-svg { 50% { opacity: .3; } }
-@keyframes window-glow { to { opacity: .82; } }
 @keyframes snowfall { to { transform: translate(var(--drift), 115vh); } }
 @keyframes lollipop-spin { to { transform: rotate(360deg); } }
 @keyframes ginger-wave { 50% { transform: rotate(6deg); } }
 @keyframes float-y { 50% { translate: 0 -12px; } }
 
 @media (max-width: 860px) {
-  .facade { min-height: 0; padding-top: 3.5rem; padding-bottom: calc(var(--scene-w) * .6); }
-  .facade { --scene-w: 100vw; }
-  .facade-scene { right: 0; }
-  .facade::before { width: 100%; inset: 0 0 auto 0; height: 62%; background: linear-gradient(#0b1424 60%, #0b142400); }
   .hx-ginger-a { left: auto; right: 4%; top: 52%; }
   .hx-pop-b, .hero-xmas .xmas-cane { display: none; }
   .hx-pop-a { right: auto; left: 4%; top: 46%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .xmas-snow { display: none; }
-  .xmas-lights i, .xmas-lollipop i, .scene-light, .scene-window, .scene-pop, .scene-ginger, .hero-xmas * { animation: none !important; }
+  .xmas-lights i, .xmas-lollipop i, .hero-xmas * { animation: none !important; }
 }
