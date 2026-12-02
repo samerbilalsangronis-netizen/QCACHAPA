@@ -50,12 +50,14 @@
 .featured-stage { position: relative; aspect-ratio: 1 / .9; touch-action: pan-y; }
 .featured-plate { position: absolute; inset: 0; }
 .featured-photo {
-  position: absolute; left: 50%; top: 50%; width: 92%; height: auto; translate: -50% -50%;
+  position: absolute; left: 50%; top: 50%; width: 84%; height: 84%; object-fit: contain; translate: -50% -50%;
   filter: drop-shadow(0 40px 40px #0007) drop-shadow(0 10px 12px #0004);
 }
 .featured-plate.is-in .featured-photo { animation: plate-in .9s cubic-bezier(.2,.8,.2,1) both, plate-float 7s ease-in-out .9s infinite; }
 .featured-plate.is-out .featured-photo { animation: plate-out .6s cubic-bezier(.5,0,.75,0) both; }
-.featured-floater { position: absolute; height: auto; rotate: var(--r); filter: drop-shadow(0 18px 18px #0006); }
+.featured-floater { position: absolute; z-index: 0; height: auto; rotate: var(--r); filter: drop-shadow(0 18px 18px #0006); }
+.featured-floater.is-front { z-index: 2; }
+.featured-photo { z-index: 1; }
 .featured-plate.is-in .featured-floater { animation: floater-in .9s cubic-bezier(.2,.8,.2,1) both, floater-drift calc(5s * var(--depth)) ease-in-out 1s infinite alternate; }
 .featured-plate.is-out .featured-floater { animation: floater-out .5s ease-in both; }
 
@@ -89,6 +91,7 @@
   .featured-layout { grid-template-columns: 1fr; }
   .featured-stage { order: -1; width: min(100%, 30rem); justify-self: center; }
   .featured-specs { display: none; }
+  .featured-ghost { place-items: start center; padding-top: 22vw; }
   .featured-copy { text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) {
